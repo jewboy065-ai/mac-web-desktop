@@ -17,8 +17,8 @@
   /* ---- Liquid Glass tuning (all driven by the Ultraclear<->Tinted slider; see js/glass.js) ---- */
   --glass-tint-rgb:255,255,255;   /* tint colour */
   --glass-alpha:.72;              /* tint opacity   (Ultraclear .25 -> Tinted .82) */
-  --glass-blur:18px;              /* backdrop blur  (18px -> 24px) */
-  --glass-sat:180%;               /* backdrop saturation */
+  --glass-blur:22px;              /* backdrop blur  (18px -> 24px) */
+  --glass-sat:200%;               /* backdrop saturation */
   --disp-scale:45;--ga-up:.84;--ga-mid:.5;--ga-cc:.43;
   --glass-scale:45;               /* feDisplacementMap scale (45 -> weak) */
   --glass-clone-op:.8;            /* opacity of the refracted wallpaper clone */
@@ -107,7 +107,7 @@ html.dark #wallpaper{filter:brightness(.72) saturate(1.05)}
 
 /* ============ WIDGETS (top-left: Calendar + Weather side by side, wide Photo below) ============ */
 #widgets{position:absolute;top:42px;left:18px;width:340px;display:grid;grid-template-columns:164px 164px;gap:12px;z-index:1}
-.widget{border-radius:16px;overflow:hidden;height:164px}
+.widget{border-radius:22px;overflow:hidden;height:164px}
 .w-cal{background:#fff;color:#111;padding:11px 12px 8px}
 .w-cal .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
 .w-cal .month{color:#ff3b30;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
@@ -129,7 +129,7 @@ html.dark #wallpaper{filter:brightness(.72) saturate(1.05)}
 
 /* ============ DOCK (floating pill) ============ */
 #dock-wrap{position:fixed;left:0;right:0;bottom:8px;display:flex;justify-content:center;z-index:4000;pointer-events:none}
-#dock{pointer-events:auto;display:flex;align-items:flex-end;gap:6px;padding:6px 10px;border-radius:22px}
+#dock{pointer-events:auto;display:flex;align-items:flex-end;gap:6px;padding:6px 12px;border-radius:26px;--glass-blur:28px;--glass-alpha:.55}
 .dock-item{position:relative;width:var(--dock-size);height:var(--dock-size);flex:none;transform-origin:50% 100%;cursor:default;transition:transform .12s ease-out}
 .dock-item.mag{transition:none}
 .dock-item img,.dock-item svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));pointer-events:none;-webkit-user-drag:none}
