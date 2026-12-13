@@ -1587,3 +1587,7 @@ html.dark.reduce-transp .glass{background:rgba(34,34,38,.97)!important}
 #spotlight .box::before,#spotlight .box::after{display:none!important;content:none!important}
 #spotlight .box{overflow:visible}
 #spotlight .box .res{margin-left:0;margin-right:0}
+
+/* ======== Liquid Glass on Chromium: refract the real backdrop (other windows, widgets, menus), not a wallpaper copy ======== */
+html.bd-refr .glass>.glass-bg{display:none!important}
+html.bd-refr .glass.bd-lens{-webkit-backdrop-filter:var(--bd-fid) blur(var(--glass-blur,8px)) saturate(var(--glass-sat,1.7))!important;backdrop-filter:var(--bd-fid) blur(var(--glass-blur,8px)) saturate(var(--glass-sat,1.7))!important}

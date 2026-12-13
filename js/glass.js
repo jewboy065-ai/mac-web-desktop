@@ -18,6 +18,11 @@ const canvasOK=(()=>{try{const c=document.createElement("canvas");return !!(c.ge
  * Windows/dock/menus then keep the real backdrop blur + clone/tint with no edge bending; the Settings slider still drives alpha + blur. */
 const noRefr=!canvasOK||/Firefox\//.test(navigator.userAgent)||/[?&]refraction=off\b/.test(location.search)||!(window.CSS&&CSS.supports&&CSS.supports("filter","url(#x)"));
 if(noRefr) root.classList.add("no-refraction");
+/* Chromium can run the lens (feDisplacementMap) on the live backdrop itself: backdrop-filter:url(#lens). Then glass bends and blurs whatever is really
+ * behind it (other windows, widgets, menus), not just the wallpaper. Safari cannot do that, so it keeps the wallpaper-clone path; ?refraction=clone forces that path. */
+const bdOK=!noRefr&&/Chrome\//.test(navigator.userAgent)&&!/[?&]refraction=clone\b/.test(location.search)&&!!(window.CSS&&CSS.supports&&CSS.supports("backdrop-filter","url(#x) blur(1px)"));
+if(bdOK) root.classList.add("bd-refr");
+const LENS_MAX=260000; /* px area; bigger glass (windows) keeps a plain blurred backdrop so dragging stays smooth */
 const lerp=(a,b,x)=>a+(b-a)*x;
 const mapCache=new Map();
 let wpSize={w:1600,h:900};
@@ -97,6 +102,7 @@ function rebuild(n,it,force){
   const key=w+"x"+h+"x"+Math.round(r); if(!force&&key===it.key)return; it.key=key;
   const url=lensMap(w,h,r,it.dock);
   it.img.setAttribute("href",url); it.img.setAttributeNS(XL,"xlink:href",url);
+  if(bdOK){n.style.setProperty("--bd-fid","url(#"+it.fid+")");n.classList.toggle("bd-lens",w*h<=LENS_MAX);return;}
   it.bg.style.filter="url(#"+it.fid+") blur("+(it.dock?"calc(var(--dock-gt, 0) * 5px)":"var(--glass-clone-blur)")+")";
 }
 function attach(n){
