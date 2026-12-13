@@ -136,6 +136,8 @@ async function gemStream(conv,a,ui,signal){
 /* ---------- conversations ---------- */
 const store={get:()=>Store.get("siriConvs",null),set:v=>Store.set("siriConvs",v)};
 let convs=store.get();
+{const keep=+Store.get("siriKeep",0)||0;if(convs&&keep){const cut=Date.now()-keep*864e5,n=convs.length;convs=convs.filter(c=>c.ts>=cut);if(convs.length!==n)store.set(convs);}}
+document.documentElement.style.setProperty("--sr-lines",String(Store.get("siriLines",2)));
 if(!convs){const d=864e5,n=Date.now();convs=[
   {id:"c1",ts:n-d-3600e3,title:"What can you do?",msgs:[{r:"u",t:"What can you do?"},{r:"a",t:"Here’s what I can do:",cards:[{type:"help"}]}]},
   {id:"c2",ts:n-3*d,title:"Set a timer for 10 minutes",msgs:[{r:"u",t:"Set a timer for 10 minutes"},{r:"a",t:"Timer set for 10 minutes.",cards:[{type:"timer",label:"10 minutes"}]}]},
@@ -174,7 +176,7 @@ async function ask(conv,text){
   Siri.abort=null;saveC();setThinking(false);emit();
   if(S.siriSpeak&&a.t)Siri.speak(a.t);
 }
-/* ---------- attachments: photos, PDFs, text files, and a screenshot of the screen ---------- */
+/* ---------- attachments: photos, PDFs and text or code files ---------- */
 Siri.pending=[];
 const MAX_TOTAL=14*1024*1024,TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|js|mjs|ts|tsx|jsx|py|html?|css|xml|ya?ml|toml|ini|log|sh|c|h|cpp|java|go|rs|rb|php|sql|swift|kt)$/i;
 const b64Of=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});
@@ -219,21 +221,6 @@ Siri.pick=function(){
     document.body.append(i);i.click();
   });
 };
-Siri.shareScreen=async function(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){note("Screen sharing isn’t available","This browser or device can’t share its screen (phones usually can’t). Try on a computer.");return 0;}
-  let st;
-  try{
-    st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
-    const v=document.createElement("video");v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();
-    await new Promise(r=>setTimeout(r,400)); /* let the first real frame arrive */
-    const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)throw new Error("no frame received");
-    const bmp=await createImageBitmap(v);
-    const t=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
-    const item=await fromBitmap(bmp,"Screen "+t,null);bmp.close&&bmp.close();
-    Siri.pending.push(item);emit();return 1;
-  }catch(e){if(e&&e.name!=="NotAllowedError"&&e.name!=="AbortError")note("Couldn’t share screen",String(e.message||e).slice(0,120));return 0;}
-  finally{try{st&&st.getTracks().forEach(t=>t.stop());}catch(e){}}
-};
 Siri.chips=function(cls){
   const box=h("div",{class:"sr-chips "+(cls||"")});
   const draw=()=>{box.innerHTML="";box.style.display=Siri.pending.length?"":"none";
@@ -247,7 +234,6 @@ Siri.dropTarget=function(el){
 };
 Siri.pasteFiles=e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])];if(f.length){e.preventDefault();Siri.attach(f);}};
 const CLIP_SVG='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 7.5l-5.2 5.2a3.2 3.2 0 0 1-4.5-4.5l5.4-5.4a2.1 2.1 0 0 1 3 3L6.9 11.100a1 1 0 0 1-1.500-1.500L10 5"/></svg>';
-const SCR_SVG='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.5" width="12.400" height="8.500" rx="1.600"/><path d="M5.500 13.800h5M8 11v2.800"/></svg>';
 
 /* speech output: Fish Audio through the server (browsers can't call it directly), browser voice as the fallback */
 let fishAudio=null,fishServerKey=null;
@@ -260,7 +246,7 @@ Siri.speak=async function(text,opts){
   const userKey=(Store.get("fishAudioKey","")||"").trim();
   if(!userKey&&fishServerKey===null){try{fishServerKey=!!(await (await fetch("api/fish/status")).json()).hasKey;}catch(e){fishServerKey=false;}}
   let err="";
-  if(userKey||fishServerKey){
+  if((userKey||fishServerKey)&&Store.get("siriVoice","fish")!=="system"){
     try{
       const r=await fetch("api/fish-tts",{method:"POST",headers:{"content-type":"application/json","x-fish-key":userKey},body:JSON.stringify({text:clean,voice:(Store.get("fishVoiceId","")||"").trim(),model:(Store.get("fishModel","")||"").trim()||undefined})});
       if(!r.ok){let m="HTTP "+r.status;try{m=(await r.json()).error.message||m;}catch(e){}throw new Error(m);}
@@ -279,7 +265,7 @@ Siri.ask=ask;Siri.stop=()=>{if(Siri.abort)Siri.abort();};
 Siri.SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 Siri.listen=function(onText,onEnd){
   if(!Siri.SR){OS.notify({title:"Siri",body:"Speech recognition isn’t available in this browser.",icon:"siri",sound:false,timeout:3000});return;}
-  const r=new Siri.SR();r.lang=navigator.language||"en-US";r.interimResults=true;Siri.listening=true;orb();
+  const r=new Siri.SR();r.lang=Store.get("siriLang","")||navigator.language||"en-US";r.interimResults=true;Siri.listening=true;orb();
   r.onresult=e=>{let s="";for(const x of e.results)s+=x[0].transcript;onText(s,e.results[e.results.length-1].isFinal);};
   r.onend=()=>{Siri.listening=false;orb();onEnd&&onEnd();};r.onerror=()=>{};try{r.start();}catch(e){}return r;
 };
@@ -316,21 +302,19 @@ WM.register({id:"siri",name:"Siri",w:940,h:640,toolbar:true,bare:true,
   Conversation:[{label:"Delete Conversation",fn:()=>w&&w.delC&&w.delC()},{label:"Stop Response",fn:()=>Siri.stop(),disabled:!Siri.thinking},"-",{label:"Speak Responses",fn:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();},key:S.siriSpeak?"✓":""},{label:"Apple Intelligence Settings…",fn:()=>WM.open("settings",{pane:"siri"})}],
   Window:base.Window,Help:base.Help};m.__order=MENU_ORDER;return m;},
  mount(w,opts){
-  let sel=(opts&&opts.conv)||null;const list=h("div",{class:"sr-list"});
+  let sel=(opts&&opts.conv)||null;if(!sel&&Store.get("siriOpens","recent")==="last"){const l=convs.filter(c=>c.msgs.length).sort((a,b)=>b.ts-a.ts)[0];if(l)sel=l.id;}const list=h("div",{class:"sr-list"});
   const q=h("input",{class:"sr-search",placeholder:"Search",spellcheck:"false",oninput:()=>drawList()});
   const filt=h("button",{class:"ib",title:"Filter",html:Icons.sym("sliders",16,1.6),onclick:e=>OS.showMenu(e.currentTarget,[{label:"All Conversations",fn:()=>{q.value="";drawList();}},{label:"Today",fn:()=>{q.value="";filter="today";drawList();}}])});
   let filter="all";
   const comp=h("button",{class:"ib",title:"New Conversation",html:Icons.sym("compose",16,1.6),onclick:()=>w.newC()});
   w.custom.append(h("div",{class:"sr-tools"},filt,comp),h("div",{class:"sr-spacer"},q));w.custom.style.gap="0";
   const side=h("div",{class:"set-side sr-side"},list);
-  const msgs=h("div",{class:"sr-msgs"}),glyph=h("div",{class:"sr-glyph",html:'<img src="assets/icons/siri.png" alt="" draggable="false">'}),hello=h("div",{class:"sr-hello"});
+  const msgs=h("div",{class:"sr-msgs"}),glyph=h("div",{class:"sr-glyph",html:'<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="60" cy="60" r="46"/><path d="M16 66c10-16 24-20 36-12s26 10 38-4M24 80c12-10 22-8 34 0s24 6 36-8"/></svg>'}),hello=h("div",{class:"sr-hello"});
   const inp=h("input",{class:"sr-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter")send();},onpaste:Siri.pasteFiles});
-  const plus=h("button",{class:"sr-round",title:"More",html:OS.glyph?'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>':"+",onclick:e=>OS.showMenu(e.currentTarget,[{label:"New Conversation",fn:()=>w.newC()},{label:"Delete Conversation",fn:()=>w.delC()},"-",{label:"Apple Intelligence Settings…",fn:()=>WM.open("settings",{pane:"siri"})}])});
-  const clip=h("button",{class:"sr-round",title:"Add photo or file",html:CLIP_SVG,onclick:()=>Siri.pick()});
-  const scr=h("button",{class:"sr-round",title:"Share screen",html:SCR_SVG,onclick:()=>Siri.shareScreen()});
+  const plus=h("button",{class:"sr-round",title:"Add photo or file",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',onclick:()=>Siri.pick()});
   const mic=h("button",{class:"sr-round",title:"Dictate",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 8a5 5 0 0 0 10 0M8 13v2"/></svg>',onclick:()=>{Siri.listen((t,fin)=>{inp.value=t;if(fin)send();});}});
   const stop=h("button",{class:"sr-round stop",title:"Stop",html:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>',onclick:()=>Siri.stop()});
-  const bar=h("div",{class:"sr-bar"},plus,clip,scr,h("div",{class:"sr-cap"},inp),mic,stop);
+  const bar=h("div",{class:"sr-bar"},plus,h("div",{class:"sr-cap"},inp),mic,stop);
   const glow=h("div",{class:"ai-glow"});w.el.append(glow);
   const main=h("div",{class:"sr-main"},msgs,glyph,hello,Siri.chips(),bar);Siri.dropTarget(main);
   w.body.append(side,main);
@@ -368,19 +352,13 @@ function panel(){
   const msgs=h("div",{class:"sp-msgs"});
   const inp=h("input",{class:"sp-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter"&&(inp.value.trim()||Siri.pending.length)){const t=inp.value;inp.value="";Siri.panelAsk(t);}},onpaste:Siri.pasteFiles});
   const spk=h("button",{class:"sp-b",title:"Speak responses",html:OS.glyph("spkL",18),onclick:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();spk.classList.toggle("on",!!S.siriSpeak);if(!S.siriSpeak)Siri.stopSpeaking();}});
-  const keyBtn=h("button",{class:"sp-b",title:"Fish Audio key",html:'🔑',onclick:()=>{
-    const cur=Store.get("fishAudioKey","")||"";
-    const k=prompt("Paste your Fish Audio API key (blank to clear):", cur);
-    if(k!==null){Store.set("fishAudioKey", k.trim()); alert(k.trim()?"Fish key saved!":"Fish key cleared");}
-  }});
   const typeUp=n=>{if(n&&p){p.classList.add("typing");setTimeout(()=>inp.focus(),30);}};
-  const clip=h("button",{class:"sp-b",title:"Add photo or file",html:CLIP_SVG,onclick:()=>Siri.pick().then(typeUp)});
-  const scr=h("button",{class:"sp-b",title:"Share screen",html:SCR_SVG,onclick:()=>Siri.shareScreen().then(typeUp)});
+  const clip=h("button",{class:"sp-b sp-plus",title:"Add photo or file",html:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',onclick:()=>Siri.pick().then(typeUp)});
   const kb=h("button",{class:"sp-b",title:"Type to Siri",html:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 10h.01M9.500 10h.01M13 10h.01M16.500 10h.01M7 14h10"/></svg>',onclick:()=>{p.classList.toggle("typing");if(p.classList.contains("typing"))setTimeout(()=>inp.focus(),30);}});
   const mic=h("button",{class:"sp-orb",title:"Listen",onclick:()=>{Siri.listen((t,fin)=>{if(fin)Siri.panelAsk(t);});}});
   const close=h("button",{class:"sp-b x",title:"Close",html:'<svg viewBox="0 0 16 16" width="12" height="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>',onclick:()=>Siri.closePanel()});
   const exp=h("button",{class:"sp-b exp",title:"Open in Siri",html:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 2.500h4v4M13.500 2.500L9 7M6.500 13.500h-4v-4M2.500 13.500L7 9"/></svg>',onclick:()=>{const id=panelConv&&panelConv.id;Siri.closePanel();WM.open("siri",{conv:id});}});
-  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,Siri.chips("sp"),h("div",{class:"sp-typing"},inp),h("div",{class:"sp-bot"},spk,clip,keyBtn,mic,scr,kb),h("div",{class:"ai-glow"}));Siri.dropTarget(p);
+  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,Siri.chips("sp"),h("div",{class:"sp-typing"},clip,inp),h("div",{class:"sp-bot"},spk,mic,kb),h("div",{class:"ai-glow"}));Siri.dropTarget(p);
   spk.classList.toggle("on",!!S.siriSpeak);
   document.body.append(p);
   Siri.on(()=>{if(!p.isConnected)return;msgs.innerHTML="";if(panelConv){const c=convs.find(x=>x.id===panelConv.id);if(c){const els=msgEls(c,true);msgs.append(...els.slice(-6));}}p.classList.toggle("thinking",Siri.thinking);msgs.scrollTop=msgs.scrollHeight;});

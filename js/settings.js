@@ -189,7 +189,22 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   /* ---- Apple Intelligence & Siri ---- */
   P.siri=()=>{
     const f=document.createDocumentFragment();const c=Siri.cfg.get();
-    f.append(hero("siri","Apple Intelligence & Siri","Siri understands your desktop locally and uses Google Gemini for everything else."));
+    /* header card + pickers laid out like macOS System Settings > Siri */
+    const pick=(label,key,opts,def,after)=>{const cur=()=>Store.get(key,def);const val=h("span",{class:"val"},(opts.find(o=>o[0]===cur())||opts[0])[1]);
+      return row({label,right:val,chev:true,onclick:e=>OS.showMenu(e.currentTarget,opts.map(o=>({label:o[1],key:cur()===o[0]?"\u2713":"",fn:()=>{Store.set(key,o[0]);val.textContent=o[1];after&&after(o[0]);}})))});};
+    const voiceVal=h("span",{class:"val"},"");const voiceTxt=()=>{voiceVal.textContent=Store.get("siriVoice","fish")==="system"?"System Voice":((Store.get("fishAudioKey","")||"").trim()?"Fish Audio":"Voice 4");};voiceTxt();
+    const respVal=h("span",{class:"val"},S.siriSpeak?"Spoken":"Silent");
+    f.append(h("div",{class:"set-card sr-hdr"},h("div",{class:"sr-hdr-row"},h("img",{src:"assets/icons/siri.png",alt:"",draggable:"false"}),h("div",null,h("b",null,"Siri"),h("p",null,"Powered by Apple Intelligence. You can have rich conversations, take advantage of more personal assistance, and get more done just by asking. ",h("a",{class:"showall",href:"https://aistudio.google.com/",target:"_blank",rel:"noopener noreferrer"},"Learn more\u2026"))))));
+    f.append(grp(
+      row({label:"Requests",chev:true,onclick:()=>WM.open("siri")}),
+      pick("Language","siriLang",[["","English (United States)"],["en-GB","English (United Kingdom)"],["en-AU","English (Australia)"],["es-ES","Espa\u00f1ol"],["fr-FR","Fran\u00e7ais"],["de-DE","Deutsch"]],"",null),
+      row({label:"Voice",right:voiceVal,chev:true,onclick:e=>OS.showMenu(e.currentTarget,[{label:"Fish Audio / Voice 4",key:Store.get("siriVoice","fish")!=="system"?"\u2713":"",fn:()=>{Store.set("siriVoice","fish");voiceTxt();}},{label:"System Voice",key:Store.get("siriVoice","fish")==="system"?"\u2713":"",fn:()=>{Store.set("siriVoice","system");voiceTxt();}}])}),
+      row({label:"Responses",right:respVal,chev:true,onclick:e=>OS.showMenu(e.currentTarget,[{label:"Spoken",key:S.siriSpeak?"\u2713":"",fn:()=>{S.siriSpeak=true;OS.saveSettings();respVal.textContent="Spoken";}},{label:"Silent",key:S.siriSpeak?"":"\u2713",fn:()=>{S.siriSpeak=false;OS.saveSettings();respVal.textContent="Silent";}}])})),
+      sec("Siri App"),grp(
+        pick("Opens To","siriOpens",[["recent","Recent Conversations"],["last","Last Conversation"]],"recent",null),
+        pick("Keep Conversations","siriKeep",[[0,"Forever"],[30,"30 Days"],[7,"7 Days"],[1,"24 Hours"]],0,null),
+        pick("Preview","siriLines",[[1,"1 Line"],[2,"2 Lines"],[3,"3 Lines"]],2,v=>document.documentElement.style.setProperty("--sr-lines",String(v)))),
+      sec("Extension"),grp(row({label:"Google Gemini",right:h("span",{class:"val"},"On"),chev:true,onclick:()=>{const k=document.querySelector(".set-sel.key");k&&k.focus();}})));
     const status=h("span",{class:"val"},"Checking…");
     const refresh=()=>Siri.mode().then(m=>{status.textContent=m==="client"?"Using your key in this browser":m==="server"?"Using the server’s key":"Not set up";});refresh();
     const keyIn=h("input",{type:"password",class:"set-sel key",placeholder:"Paste Gemini API key",value:c.key,autocomplete:"off",spellcheck:"false",oninput:e=>{Siri.cfg.set({key:e.target.value.trim()});refresh();}});

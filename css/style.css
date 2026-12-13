@@ -1485,3 +1485,75 @@ html:not(.wp-dark) #menubar{text-shadow:0 0 8px rgba(0,0,0,.22)}
 .sr-uf{font-size:12px;padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.22)}
 .sr-main.dropping,#siri-panel.dropping{outline:2px dashed rgba(10,132,255,.8);outline-offset:-6px}
 .sp-bot .sp-b svg{display:block}
+
+/* ======== Siri / Search or Ask / Siri settings, matched to the macOS 27 references ======== */
+/* Search or Ask: a dark glass pill with a separate glass list underneath */
+#spotlight .box{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;width:min(540px,92vw)!important;border-radius:0}
+#spotlight .box>[class^="glass-"]{display:none!important}
+#spotlight .sp-field{background:linear-gradient(180deg,rgba(4,4,6,.96) 0%,rgba(26,22,20,.6) 100%);border:.5px solid rgba(255,255,255,.55);border-radius:999px;padding:11px 20px!important;box-shadow:0 16px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);color:#fff}
+#spotlight .sp-field>span:first-child{display:none}
+#spotlight .sp-field input{font-size:20px;font-weight:400;color:#fff}
+#spotlight .sp-field input::placeholder{color:rgba(255,255,255,.7)}
+#spotlight .sp-mic{color:#fff}
+#spotlight .box .res,#spotlight .box:not(.has-q) .res{display:block;margin-top:12px;padding:8px;border-radius:30px;background:rgba(74,66,60,.5);-webkit-backdrop-filter:blur(36px) saturate(1.7);backdrop-filter:blur(36px) saturate(1.7);border:.5px solid rgba(255,255,255,.32);box-shadow:0 16px 44px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.22);color:#fff;max-height:46vh}
+#spotlight .box .res:empty{display:none}
+#spotlight .box:not(.has-q):not(.cat) .sp-chips{display:none}
+#spotlight .box.cat:not(.has-q) .sp-chips,#spotlight .box.has-q .sp-chips{display:flex}
+#spotlight .sp-chips{padding:10px 6px 0;flex-wrap:wrap}
+#spotlight .sp-chips .chip{background:rgba(255,255,255,.16);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#spotlight .sp-chips .chip.on{background:rgba(255,255,255,.38)}
+#spotlight .it{color:#fff;border-radius:20px}
+#spotlight .it.sel{background:rgba(255,255,255,.17);color:#fff}
+#spotlight .it small{opacity:.58;font-size:13px}
+#spotlight .it.launch{padding:12px 14px;gap:14px}
+#spotlight .it.launch .ico{width:26px;height:26px;background:none;border-radius:0;color:#fff;overflow:visible}
+#spotlight .it.launch .ico svg{width:24px;height:24px}
+#spotlight .it.launch span{font-size:15px}
+#spotlight .it.launch small{opacity:.5;letter-spacing:.02em}
+.sp-none{color:rgba(255,255,255,.7)}
+
+/* Siri window: dark, like the macOS 27 app */
+.window[data-app="siri"]{color:#f2f2f7;--fg:#f2f2f7;--fg2:rgba(235,235,245,.58);--surface:#1c1c1e;color-scheme:dark}
+.window[data-app="siri"]>.glass-tint{background:rgba(24,26,38,.9)!important}
+.window[data-app="siri"] .sr-side{background:linear-gradient(180deg,rgba(40,54,104,.5),rgba(22,28,56,.42));-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+.window[data-app="siri"] .sr-main{background:rgba(26,26,29,.96)}
+.window[data-app="siri"] .sr-conv.sel{background:rgba(255,255,255,.14)}
+.window[data-app="siri"] .sr-conv small{-webkit-line-clamp:var(--sr-lines,2);line-clamp:var(--sr-lines,2)}
+.window[data-app="siri"] .sr-u{background:rgba(255,255,255,.15);color:#fff}
+.window[data-app="siri"] .sr-card{background:rgba(255,255,255,.1)}
+.window[data-app="siri"] .sr-cap{background:rgba(255,255,255,.1)}
+.window[data-app="siri"] .sr-in{color:#fff}
+.window[data-app="siri"] .sr-in::placeholder{color:rgba(255,255,255,.45)}
+.window[data-app="siri"] .sr-round{background:rgba(255,255,255,.12);color:#fff}
+.window[data-app="siri"] .sr-round:hover{background:rgba(255,255,255,.22)}
+.window[data-app="siri"] .sr-search,.window[data-app="siri"] .sr-spacer input{background:rgba(255,255,255,.1);color:#fff}
+.window[data-app="siri"] .sr-search::placeholder{color:rgba(255,255,255,.55)}
+.window[data-app="siri"] .sr-glyph{opacity:.16;filter:grayscale(1) brightness(1.6)}
+.window[data-app="siri"] .sr-chip{background:rgba(255,255,255,.12)}
+.window[data-app="siri"] .sr-hello{color:rgba(255,255,255,.6)}
+
+/* compact Siri panel */
+#siri-panel{width:296px;height:410px;margin:-205px 0 0 -148px;border-radius:34px;padding:52px 16px 14px}
+#siri-panel>.glass-tint{background:linear-gradient(180deg,rgba(6,6,9,.95) 0%,rgba(14,16,26,.72) 58%,rgba(44,56,92,.4) 100%)!important}
+#siri-panel>.glass-bg{opacity:.3}
+.sp-msgs{gap:14px;font-size:14px}
+.sp-msgs .sr-u{position:relative;align-self:flex-end;background:#4d4e57;color:#fff;font-size:14px;line-height:1.35;padding:8px 14px;border-radius:19px;max-width:88%;margin-right:5px}
+.sp-msgs .sr-u::after{content:"";position:absolute;right:-5px;bottom:0;width:13px;height:15px;background:#4d4e57;clip-path:path("M0 0H4C4 8 8 12 13 15H0Z")}
+.sp-msgs .sr-u.has-att{border-radius:19px}.sp-msgs .sr-ua{max-width:200px}
+.sp-msgs .sr-a{font-size:14.5px;line-height:1.45}
+.sp-msgs .sr-a table{border-collapse:collapse;font-size:11px;width:100%}.sp-msgs .sr-a th,.sp-msgs .sr-a td{padding:6px 5px;text-align:left;vertical-align:top;border-bottom:.5px solid rgba(255,255,255,.18)}
+.sp-bot{padding-top:10px}
+.sp-bot .sp-b{background:rgba(255,255,255,.14);width:34px;height:34px;opacity:.9}
+.sp-bot .sp-b:hover{background:rgba(255,255,255,.24)}
+.sp-orb{opacity:0;width:70px;height:34px;border-radius:17px;transition:opacity .2s}.sp-orb:hover,#siri-panel.thinking .sp-orb{opacity:.95}
+.sp-typing{display:none;margin-bottom:8px}#siri-panel.typing .sp-typing{display:flex;gap:8px;align-items:center}
+.sp-typing .sp-b{background:rgba(255,255,255,.16);width:30px;height:30px;flex:none}
+.sp-in{flex:1;width:auto;min-width:0;border-radius:18px;padding:8px 14px}
+
+/* System Settings > Siri header card */
+.sr-hdr{padding:0}.sr-hdr-row{display:flex;gap:14px;align-items:flex-start;padding:14px 16px}
+.sr-hdr img{width:54px;height:54px;border-radius:13px;flex:none}
+.sr-hdr b{font-size:15px;font-weight:600}.sr-hdr p{margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--fg2)}
+.window[data-app="siri"] .sr-glyph{filter:none;opacity:.2;color:#fff}.sr-glyph svg{width:100%;height:100%}
+#spotlight .sp-chips .chip{background:rgba(40,36,34,.5)}#spotlight .sp-chips .chip.on{background:rgba(255,255,255,.4)}
+#spotlight .box{outline:0}

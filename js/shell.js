@@ -451,7 +451,14 @@ OS.launchpad=function(show){
 
 /* ---------- Spotlight ---------- */
 let spSel=0,spItems=[],spCat="All";
-const SP_CATS=["All","Applications","Settings","Music","Files"];
+const SP_CATS=["All","Applications","Settings","Music","Files","Actions","Clipboard"];
+const SPI=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const SP_LAUNCH=[
+  {k:"Applications",key:"\u23181",ic:SPI('<path d="M12 3.500l2 3.500M12 3.500l-6.500 11.500M12 3.500l6.500 11.500M7 17.500h10M4.500 20.500h15M8.500 12.500h7"/>')},
+  {k:"Files",key:"\u23182",ic:SPI('<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v7.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>')},
+  {k:"Actions",key:"\u23183",ic:SPI('<path d="M12 3.500l8.500 4.500-8.500 4.500L3.500 8z"/><path d="M3.500 12l8.500 4.500 8.500-4.500M3.500 16l8.500 4.500 8.500-4.500"/>')},
+  {k:"Clipboard",key:"\u23184",ic:SPI('<rect x="6" y="4.500" width="12" height="16" rx="2"/><path d="M9.500 4.500V3.500h5v1M9 10h6M9 14h6"/>')}];
+const SP_ACTIONS=[["Set a timer for 5 minutes","Timer"],["Turn on dark mode","Appearance"],["Turn off dark mode","Appearance"],["What time is it","Clock"],["Open Control Center","Control Center"],["Open Launchpad","Launchpad"],["Volume 50%","Sound"],["Show the weather","Weather"]];
 OS.spotlight=function(show){
   const sp=$("#spotlight"),inp=$("#sp-input");
   if(show===false||(show===undefined&&sp.classList.contains("on"))){sp.classList.remove("on");return;}
@@ -460,8 +467,20 @@ OS.spotlight=function(show){
 function spChips(){$$(".sp-chips .chip").forEach(c=>c.classList.toggle("on",c.textContent===spCat));}
 function spRender(){
   const q=$("#sp-input").value.trim(),res=$("#sp-res");res.innerHTML="";spItems=[];
-  $("#spotlight .box").classList.toggle("has-q",!!q);
+  const boxEl=$("#spotlight .box");boxEl.classList.toggle("has-q",!!q);boxEl.classList.toggle("cat",spCat!=="All");
   const lq=q.toLowerCase();
+  if(!q&&spCat==="All"){ /* category launcher, as in macOS 27 Search or Ask */
+    SP_LAUNCH.forEach(c=>spItems.push({cat:"All",label:c.k,sub:c.key,ic:c.ic,keep:true,launch:true,fn:()=>{spCat=c.k;spChips();spRender();$("#sp-input").focus();}}));
+    spSel=0;spItems.forEach((it,i)=>res.append(spRow(it,i)));return;
+  }
+  if(!q&&spCat==="Clipboard"){
+    res.append(h("div",{class:"sp-none"},"Reading clipboard\u2026"));spItems=[];
+    const bad=m=>{if(spCat==="Clipboard"&&!$("#sp-input").value.trim()){res.innerHTML="";res.append(h("div",{class:"sp-none"},m));}};
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{t=(t||"").trim();if(!t)return bad("Clipboard is empty");if(spCat!=="Clipboard"||$("#sp-input").value.trim())return;res.innerHTML="";const it={cat:"Clipboard",label:t.slice(0,90),sub:"Clipboard",ic:SP_LAUNCH[3].ic,keep:true,fn:()=>{$("#sp-input").value=t;spRender();}};spItems=[it];spSel=0;res.append(spRow(it,0));}).catch(()=>bad("Allow clipboard access in your browser to see it here"));
+    else bad("This browser can\u2019t read the clipboard");
+    return;
+  }
+  SP_ACTIONS.forEach(a=>{const hit=!lq||a[0].toLowerCase().includes(lq)||a[1].toLowerCase().includes(lq);if(spCat==="Actions"?hit:(lq&&hit))spItems.push({cat:"Actions",label:a[0],sub:a[1],ic:SP_LAUNCH[2].ic,fn:()=>{window.Siri&&Siri.panelAsk(a[0]);}});});
   if(/^[\d\s+\-*/().%^x×÷]+$/.test(q)&&/[+\-*/^x×÷%]/.test(q)){try{const v=Function('"use strict";return ('+q.replace(/[x×]/g,"*").replace(/÷/g,"/").replace(/\^/g,"**")+')')();if(isFinite(v))spItems.push({cat:"All",label:String(+v.toFixed(10)),sub:"Calculator",ic:Icons.app("calculator"),fn:()=>WM.open("calculator")});}catch(e){}}
   Object.values(WM.apps).forEach(a=>{if(a.hidden)return;if(!lq||a.name.toLowerCase().includes(lq))spItems.push({cat:"Applications",label:a.name,sub:"Application",ic:Icons.app(a.id),fn:()=>a.id==="launchpad"?OS.launchpad(true):WM.open(a.id)});});
   if(lq)(window.SettingsPages||[]).forEach(p=>{if(p.name.toLowerCase().includes(lq))spItems.push({cat:"Settings",label:p.name,sub:"System Settings",ic:p.html,fn:()=>WM.open("settings",{pane:p.id})});});
@@ -474,10 +493,11 @@ function spRender(){
   if(!lq&&spCat==="All")list=list.slice(0,6);
   spItems=list;spSel=0;
   if(!list.length){res.append(h("div",{class:"sp-none"},"No results"));return;}
-  list.slice(0,9).forEach((it,i)=>res.append(h("div",{class:"it"+(i===0?" sel":""),onclick:()=>spRun(i),onpointermove:()=>{spSel=i;$$("#sp-res .it").forEach((r,k)=>r.classList.toggle("sel",k===i));}},h("div",{class:"ico",html:it.ic}),h("span",null,it.label),h("small",null,it.sub))));
+  list.slice(0,9).forEach((it,i)=>res.append(spRow(it,i)));
 }
+function spRow(it,i){return h("div",{class:"it"+(i===0?" sel":"")+(it.launch?" launch":""),onclick:()=>spRun(i),onpointermove:()=>{spSel=i;$$("#sp-res .it").forEach((r,k)=>r.classList.toggle("sel",k===i));}},h("div",{class:"ico",html:it.ic}),h("span",null,it.label),h("small",null,it.sub));}
 const isQuestion=q=>/\?\s*$/.test(q)||(/^(who|what|whats|what's|when|where|why|how|can|could|is|are|do|does|will|should|tell|explain|write|give|translate|define|summari[sz]e)\b/i.test(q)&&q.split(/\s+/).length>=3);
-function spRun(i){const it=spItems[i];if(!it)return;$("#spotlight").classList.remove("on");it.fn();}
+function spRun(i){const it=spItems[i];if(!it)return;if(!it.keep)$("#spotlight").classList.remove("on");it.fn();}
 function setupSpotlight(){
   const box=$("#spotlight .box");box.innerHTML="";
   const inp=h("input",{id:"sp-input",placeholder:"Search or Ask",autocomplete:"off",spellcheck:"false"});
@@ -490,7 +510,9 @@ function setupSpotlight(){
     const rows=$$("#sp-res .it");
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();spSel=(spSel+(e.key==="ArrowDown"?1:-1)+rows.length)%Math.max(rows.length,1);rows.forEach((r,i)=>r.classList.toggle("sel",i===spSel));}
     else if(e.key==="Enter"){const q=inp.value.trim();if(q&&window.Siri&&isQuestion(q)){OS.spotlight(false);Siri.panelAsk(q);}else spRun(spSel);}
-    else if(e.key==="Escape"){OS.spotlight(false);}
+    else if(e.key==="Escape"){if(spCat!=="All"&&!inp.value){spCat="All";spChips();spRender();}else OS.spotlight(false);}
+    else if(e.key==="Backspace"&&!inp.value&&spCat!=="All"){spCat="All";spChips();spRender();}
+    else if((e.metaKey||e.ctrlKey)&&/^[1-4]$/.test(e.key)){e.preventDefault();spCat=SP_LAUNCH[+e.key-1].k;spChips();spRender();}
   });
   $("#spotlight").addEventListener("pointerdown",e=>{if(e.target.id==="spotlight")OS.spotlight(false);});
 }
