@@ -124,6 +124,37 @@ app.post("/api/gemini", express.json({ limit: "1mb" }), async (req, res) => {
   } catch (e) { if (!res.headersSent) res.status(502).json({ error: { message: String(e.message || e) } }); else res.end(); }
 });
 
+// ---- Fish Audio text-to-speech. Browsers cannot call api.fish.audio directly (CORS blocks the custom "model" header),
+// so Siri posts here and the server forwards it. The key comes from the request (x-fish-key, same-origin only) or the
+// FISH_AUDIO_API_KEY environment variable; never commit it. FISH_MODEL overrides the default model (s2-pro). ----
+app.get("/api/fish/status", (req, res) => res.json({ hasKey: !!process.env.FISH_AUDIO_API_KEY }));
+app.post("/api/fish-tts", express.json({ limit: "64kb" }), async (req, res) => {
+  if (!sameOrigin(req)) return res.status(403).json({ error: { message: "cross-origin use is not allowed" } });
+  const key = String(req.get("x-fish-key") || "").trim() || process.env.FISH_AUDIO_API_KEY;
+  if (!key) return res.status(503).json({ error: { message: "No Fish Audio API key. Add one in System Settings > Siri, or set FISH_AUDIO_API_KEY on the server." } });
+  const { text, voice, model } = req.body || {};
+  const t = String(text || "").trim().slice(0, 1500);
+  if (!t) return res.status(400).json({ error: { message: "no text" } });
+  const v = String(voice || "").trim();
+  if (v && !/^[a-zA-Z0-9]{8,64}$/.test(v)) return res.status(400).json({ error: { message: "bad voice id" } });
+  const m = String(model || process.env.FISH_MODEL || "s2-pro").trim();
+  if (!/^[a-z0-9][a-z0-9.\-]{1,40}$/.test(m)) return res.status(400).json({ error: { message: "bad model" } });
+  try {
+    const body = { text: t, format: "mp3", latency: "balanced" };
+    if (v) body.reference_id = v;
+    const up = await fetch("https://api.fish.audio/v1/tts", {
+      method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json", model: m }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!up.ok) {
+      let msg = ""; try { msg = (await up.text()).slice(0, 300); } catch {}
+      return res.status(up.status).json({ error: { message: "Fish Audio " + up.status + (msg ? ": " + msg : "") } });
+    }
+    res.setHeader("content-type", "audio/mpeg"); res.setHeader("cache-control", "no-store");
+    res.send(Buffer.from(await up.arrayBuffer()));
+  } catch (e) { res.status(502).json({ error: { message: String((e && e.message) || e) } }); }
+});
+
 // Optional default Google OAuth Web Client ID (set GOOGLE_CLIENT_ID in the environment; never commit it). A client ID is public by design, but it is configured, not hardcoded.
 app.get("/api/config", (req, res) => { res.setHeader("cache-control", "no-store"); res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || "" }); });
 app.get("/api/health", (req, res) => res.json({ ok: true, name: "mac-web-desktop", proxy: "scramjet", transport: "libcurl" }));

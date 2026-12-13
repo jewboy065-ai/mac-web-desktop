@@ -165,45 +165,33 @@ async function ask(conv,text){
     }
   }catch(e){a.t="Something went wrong: "+e.message;}
   Siri.abort=null;saveC();setThinking(false);emit();
-  if(S.siriSpeak&&a.t){
-    const clean = a.t.replace(/[*_`#]/g,"").trim();
-    if(!clean) return;
-    const fishKey = Store.get("fishAudioKey","") || (S.fishKey||"");
-    if(fishKey){
-      try{
-        const resp = await fetch("https://api.fish.audio/v1/tts", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + fishKey,
-            "Content-Type": "application/json",
-            "model": "s3-pro"
-          },
-          body: JSON.stringify({ 
-            text: clean, 
-            format: "mp3", 
-            reference_id: Store.get("fishVoiceId","") || "88966fc4fe3141229dda5e4e33658c7f"
-          })
-        });
-        if(resp.ok){
-          const blob = await resp.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio.play().catch(()=>{});
-          audio.onended = ()=>URL.revokeObjectURL(url);
-          return;
-        }
-      }catch(e){ console.warn("Fish TTS failed", e); }
-    }
-    if(window.speechSynthesis){
-      try{
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.rate = 1.2;
-        speechSynthesis.speak(u);
-      }catch(e){}
-    }
-  }
+  if(S.siriSpeak&&a.t)Siri.speak(a.t);
 }
+/* speech output: Fish Audio through the server (browsers can't call it directly), browser voice as the fallback */
+let fishAudio=null,fishServerKey=null;
+Siri.stopSpeaking=()=>{try{if(fishAudio){fishAudio.pause();fishAudio=null;}}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}};
+Siri.speak=async function(text,opts){
+  opts=opts||{};
+  const clean=String(text||"").replace(/[*_`#]/g,"").trim();
+  if(!clean)return {ok:false,error:"nothing to say"};
+  Siri.stopSpeaking();
+  const userKey=(Store.get("fishAudioKey","")||"").trim();
+  if(!userKey&&fishServerKey===null){try{fishServerKey=!!(await (await fetch("api/fish/status")).json()).hasKey;}catch(e){fishServerKey=false;}}
+  let err="";
+  if(userKey||fishServerKey){
+    try{
+      const r=await fetch("api/fish-tts",{method:"POST",headers:{"content-type":"application/json","x-fish-key":userKey},body:JSON.stringify({text:clean,voice:(Store.get("fishVoiceId","")||"").trim(),model:(Store.get("fishModel","")||"").trim()||undefined})});
+      if(!r.ok){let m="HTTP "+r.status;try{m=(await r.json()).error.message||m;}catch(e){}throw new Error(m);}
+      const url=URL.createObjectURL(await r.blob());
+      const au=new Audio(url);fishAudio=au;au.onended=()=>{URL.revokeObjectURL(url);if(fishAudio===au)fishAudio=null;};
+      await au.play();
+      return {ok:true,engine:"fish"};
+    }catch(e){err=String((e&&e.message)||e);console.warn("Fish Audio failed:",err);
+      if(window.OS&&OS.notify&&!opts.quiet)OS.notify({title:"Fish Audio voice failed",body:err.slice(0,140)+" Using the browser voice instead.",icon:"siri",timeout:6500});}
+  }
+  if(window.speechSynthesis){try{const u=new SpeechSynthesisUtterance(clean);u.rate=1.1;speechSynthesis.speak(u);return {ok:!err,engine:"browser",error:err};}catch(e){}}
+  return {ok:false,error:err||"no speech engine"};
+};
 Siri.ask=ask;Siri.stop=()=>{if(Siri.abort)Siri.abort();};
 /* speech recognition */
 Siri.SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -294,7 +282,7 @@ function panel(){
   let p=$("#siri-panel");if(p)return p;
   const msgs=h("div",{class:"sp-msgs"});
   const inp=h("input",{class:"sp-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter"&&inp.value.trim()){const t=inp.value;inp.value="";Siri.panelAsk(t);}}});
-  const spk=h("button",{class:"sp-b",title:"Speak responses",html:OS.glyph("spkL",18),onclick:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();spk.classList.toggle("on",!!S.siriSpeak);if(!S.siriSpeak&&window.speechSynthesis)speechSynthesis.cancel();}});
+  const spk=h("button",{class:"sp-b",title:"Speak responses",html:OS.glyph("spkL",18),onclick:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();spk.classList.toggle("on",!!S.siriSpeak);if(!S.siriSpeak)Siri.stopSpeaking();}});
   const keyBtn=h("button",{class:"sp-b",title:"Fish Audio key",html:'🔑',onclick:()=>{
     const cur=Store.get("fishAudioKey","")||"";
     const k=prompt("Paste your Fish Audio API key (blank to clear):", cur);
