@@ -201,8 +201,12 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
         row({label:"Get a key",sub:"Free keys from Google AI Studio",right:h("a",{class:"showall",href:"https://aistudio.google.com/apikey",target:"_blank",rel:"noopener noreferrer"},"aistudio.google.com/apikey")}),
         row({label:"Model",right:h("select",{class:"set-sel",onchange:e=>Siri.cfg.set({model:e.target.value})},Siri.MODELS.map(m=>h("option",{value:m,selected:c.model===m},m)))}),
         row({label:"Use server key",sub:"Use GEMINI_API_KEY from the server instead of a key in this browser",right:h("div",{style:"display:flex;gap:10px;align-items:center"},srvVal,tg(()=>c.useServer,v=>{Siri.cfg.set({useServer:v});refresh();}))})),
+      sec("Fish Audio (better voice)"),grp(
+        row({label:"API key",sub:"Optional. Stored only in this browser. Used for speaking responses when set.",right:h("input",{type:"password",class:"set-sel key",placeholder:"Paste Fish Audio API key",value:Store.get("fishAudioKey","")||"",autocomplete:"off",spellcheck:"false",oninput:e=>Store.set("fishAudioKey",e.target.value.trim())})}),
+        row({label:"Voice ID",sub:"Optional. Leave blank for the default voice. Paste a model ID from fish.audio.",right:h("input",{type:"text",class:"set-sel",placeholder:"88966fc4fe3141229dda5e4e33658c7f",value:Store.get("fishVoiceId","")||"",autocomplete:"off",spellcheck:"false",oninput:e=>Store.set("fishVoiceId",e.target.value.trim())})}),
+        row({label:"Get a key / voice",sub:"Free tier available",right:h("a",{class:"showall",href:"https://fish.audio",target:"_blank",rel:"noopener noreferrer"},"fish.audio")})),
       sec("Siri"),grp(
-        row({label:"Speak responses",sub:"Read answers aloud with speech synthesis",right:tg(()=>S.siriSpeak,v=>{S.siriSpeak=v;})}),
+        row({label:"Speak responses",sub:"Read answers aloud (uses Fish Audio if key is set, otherwise browser)",right:tg(()=>S.siriSpeak,v=>{S.siriSpeak=v;})}),
         row({label:"Open Siri",chev:true,onclick:()=>WM.open("siri")}),
         row({label:"Compact Siri panel",chev:true,onclick:()=>Siri.openPanel()}),
         row({label:"Clear conversation history",chev:true,onclick:()=>{if(confirm("Delete all Siri conversations?")){localStorage.removeItem("mw.siriConvs");location.reload();}}})));

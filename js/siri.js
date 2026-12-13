@@ -165,7 +165,44 @@ async function ask(conv,text){
     }
   }catch(e){a.t="Something went wrong: "+e.message;}
   Siri.abort=null;saveC();setThinking(false);emit();
-  if(S.siriSpeak&&a.t&&window.speechSynthesis){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a.t.replace(/[*_`#]/g,"")));}catch(e){}}
+  if(S.siriSpeak&&a.t){
+    const clean = a.t.replace(/[*_`#]/g,"").trim();
+    if(!clean) return;
+    const fishKey = Store.get("fishAudioKey","") || (S.fishKey||"");
+    if(fishKey){
+      try{
+        const resp = await fetch("https://api.fish.audio/v1/tts", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + fishKey,
+            "Content-Type": "application/json",
+            "model": "s3-pro"
+          },
+          body: JSON.stringify({ 
+            text: clean, 
+            format: "mp3", 
+            reference_id: Store.get("fishVoiceId","") || "88966fc4fe3141229dda5e4e33658c7f"
+          })
+        });
+        if(resp.ok){
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.play().catch(()=>{});
+          audio.onended = ()=>URL.revokeObjectURL(url);
+          return;
+        }
+      }catch(e){ console.warn("Fish TTS failed", e); }
+    }
+    if(window.speechSynthesis){
+      try{
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.rate = 1.2;
+        speechSynthesis.speak(u);
+      }catch(e){}
+    }
+  }
 }
 Siri.ask=ask;Siri.stop=()=>{if(Siri.abort)Siri.abort();};
 /* speech recognition */
@@ -258,11 +295,16 @@ function panel(){
   const msgs=h("div",{class:"sp-msgs"});
   const inp=h("input",{class:"sp-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter"&&inp.value.trim()){const t=inp.value;inp.value="";Siri.panelAsk(t);}}});
   const spk=h("button",{class:"sp-b",title:"Speak responses",html:OS.glyph("spkL",18),onclick:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();spk.classList.toggle("on",!!S.siriSpeak);if(!S.siriSpeak&&window.speechSynthesis)speechSynthesis.cancel();}});
+  const keyBtn=h("button",{class:"sp-b",title:"Fish Audio key",html:'🔑',onclick:()=>{
+    const cur=Store.get("fishAudioKey","")||"";
+    const k=prompt("Paste your Fish Audio API key (blank to clear):", cur);
+    if(k!==null){Store.set("fishAudioKey", k.trim()); alert(k.trim()?"Fish key saved!":"Fish key cleared");}
+  }});
   const kb=h("button",{class:"sp-b",title:"Type to Siri",html:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 10h.01M9.500 10h.01M13 10h.01M16.500 10h.01M7 14h10"/></svg>',onclick:()=>{p.classList.toggle("typing");if(p.classList.contains("typing"))setTimeout(()=>inp.focus(),30);}});
   const mic=h("button",{class:"sp-orb",title:"Listen",onclick:()=>{Siri.listen((t,fin)=>{if(fin)Siri.panelAsk(t);});}});
   const close=h("button",{class:"sp-b x",title:"Close",html:'<svg viewBox="0 0 16 16" width="12" height="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>',onclick:()=>Siri.closePanel()});
   const exp=h("button",{class:"sp-b exp",title:"Open in Siri",html:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 2.500h4v4M13.500 2.500L9 7M6.500 13.500h-4v-4M2.500 13.500L7 9"/></svg>',onclick:()=>{const id=panelConv&&panelConv.id;Siri.closePanel();WM.open("siri",{conv:id});}});
-  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,h("div",{class:"sp-typing"},inp),h("div",{class:"sp-bot"},spk,mic,kb),h("div",{class:"ai-glow"}));
+  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,h("div",{class:"sp-typing"},inp),h("div",{class:"sp-bot"},spk,keyBtn,mic,kb),h("div",{class:"ai-glow"}));
   spk.classList.toggle("on",!!S.siriSpeak);
   document.body.append(p);
   Siri.on(()=>{if(!p.isConnected)return;msgs.innerHTML="";if(panelConv){const c=convs.find(x=>x.id===panelConv.id);if(c){const els=msgEls(c,true);msgs.append(...els.slice(-6));}}p.classList.toggle("thinking",Siri.thinking);msgs.scrollTop=msgs.scrollHeight;});
