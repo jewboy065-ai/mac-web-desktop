@@ -1433,3 +1433,30 @@ html.dark .window>.glass-tint{background:rgba(48,48,54,.82)}
 .sf-frame>.glass-bg,.sf-frame>.glass-tint,.sf-frame::before,.sf-frame::after{display:none}
 .sf-frame>.sf-view{border-radius:0 0 26px 26px}
 .sf-view{border-radius:0 0 26px 26px}
+
+/* ---- macOS 27 pass 2: Control Center, Search or Ask, Siri panel, Launchpad ---- */
+.cc-slider>b{text-align:left;font-size:13px;font-weight:600;padding-left:2px}
+.cc-t.cc-slider{--glass-tint-rgb:30,100,255;--glass-alpha:.3}
+.cc-range{height:14px;border-radius:7px}
+.cc-range::-webkit-slider-thumb{width:22px;height:22px}
+.cc-range::-moz-range-thumb{width:22px;height:22px}
+.cc-t.cc-pill{--glass-tint-rgb:120,130,160;--glass-alpha:.34}
+.cc-edit{border-radius:16px;font-weight:600;padding:7px 18px}
+
+#spotlight .box:not(.has-q){--glass-tint-rgb:10,10,14;--glass-alpha:.58;color:#fff;border-color:rgba(255,255,255,.4);box-shadow:0 14px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+#spotlight .box:not(.has-q) .sp-field,#spotlight .box:not(.has-q) .sp-field input,#spotlight .box:not(.has-q) .sp-mic{color:#fff}
+#spotlight .box:not(.has-q) .sp-field input::placeholder{color:rgba(255,255,255,.72)}
+#spotlight .box:not(.has-q) .sp-mic:hover{background:rgba(255,255,255,.16)}
+#spotlight .box:not(.has-q){width:min(520px,92vw)}
+
+#siri-panel{--glass-alpha:.82;border-radius:34px}
+#siri-panel>.glass-bg{opacity:.45}
+.sp-b.x,.sp-b.exp{background:rgba(255,255,255,.2);width:30px;height:30px}
+
+.lp-search{width:236px;height:34px;border-radius:18px;padding:0 12px;gap:8px;--glass-alpha:.22}
+.lp-search input{font-size:13.5px}
+.lp-item{font-size:12.5px;font-weight:500}
+#spotlight .sp-field input{min-width:0}
+.cc-t.cc-slider{text-align:left}
+.cc-slider>b{align-self:flex-start;text-align:left}
+@media (min-height:700px){#ctrl .cc-grid{overflow:visible;padding:0;margin:0}}
