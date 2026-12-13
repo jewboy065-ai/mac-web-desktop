@@ -115,22 +115,31 @@ OS.restart=function(){closeAll();OS.lock(false);bootScreen(newBoot(),()=>{},90);
 OS.shutdown=function(){closeAll();OS.lock(false);const el=newBoot();bootScreen(el,()=>{const off=h("div",{id:"off",title:"Click to turn on"},h("small",null,"Click to turn on"));document.body.append(off);off.addEventListener("click",()=>{off.remove();bootScreen(newBoot(),()=>{},90);});},60);};
 OS.sleep=function(){const s=h("div",{id:"sleep"});document.body.append(s);const wake=()=>{s.remove();removeEventListener("keydown",wake,true);};s.addEventListener("pointerdown",wake);addEventListener("keydown",wake,true);};
 let lockTimer=0;
+/* lock-screen password: PBKDF2-SHA-256 hash with a random salt, kept in settings. It only keeps casual visitors out; anyone who controls this browser can bypass it. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+OS.hashPw=async(pw,salt)=>{if(!(window.crypto&&crypto.subtle))throw new Error("Passwords need a secure (https) page");const enc=new TextEncoder();const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:150000,hash:"SHA-256"},k,256));};
+OS.hasPassword=()=>!!settings.lockHash;
+OS.setPassword=async(pw,hint)=>{if(!pw){delete settings.lockHash;delete settings.lockSalt;delete settings.lockHint;}else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));settings.lockHash=await OS.hashPw(pw,salt);settings.lockSalt=salt;settings.lockHint=(hint||"").slice(0,120);}OS.saveSettings();};
+OS.checkPassword=async pw=>!settings.lockHash||(await OS.hashPw(String(pw||""),settings.lockSalt))===settings.lockHash;
 OS.lock=function(on){
   let el=$("#lock");
   if(on===false){if(el)el.remove();clearInterval(lockTimer);return;}
   if(el)return;
   const clk=h("div",{class:"lk-time"}),dt=h("div",{class:"lk-date"});
   const pw=h("input",{class:"lk-pw",type:"password",placeholder:"Enter Password",autocomplete:"off",spellcheck:"false"});
-  const help=h("button",{class:"lk-help",title:"Password hint",html:"?",onclick:e=>{e.stopPropagation();note.textContent="There is no password. Press Enter or click anywhere to unlock.";}});
-  const note=h("small",{class:"lk-note"},"Press Enter or click to unlock");
+  const help=h("button",{class:"lk-help",title:"Password hint",html:"?",onclick:e=>{e.stopPropagation();note.textContent=OS.hasPassword()?(settings.lockHint?"Hint: "+settings.lockHint:"No password hint was set."):"There is no password. Press Enter or click anywhere to unlock.";}});
+  const note=h("small",{class:"lk-note"},OS.hasPassword()?"Your password is required to log in":"Press Enter or click to unlock");
   const stat=h("div",{class:"lk-status"},h("span",null,"U.S."),h("span",{html:'<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".6" y=".6" width="14.800" height="9.800" rx="2.200"/><path d="M3 4h.01M5.500 4h.01M8 4h.01M10.500 4h.01M12.500 4h.01M4 7h8"/></svg>'}),h("span",{html:'<svg width="22" height="11" viewBox="0 0 22 11"><rect x=".6" y=".6" width="18.500" height="9.800" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.100" opacity=".6"/><rect x="2" y="2" width="15.500" height="7" rx="1.500" fill="currentColor"/><path d="M20.500 3.500v4" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" opacity=".6"/></svg>'}),h("span",{html:Icons.sym("wifi",15,1.6)}),h("span",{html:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M8 1.500v6M4.500 3.600a5.500 5.500 0 1 0 7 0"/></svg>'}));
   el=h("div",{id:"lock",tabindex:"0"},h("div",{class:"lk-bg"}),stat,dt,clk,h("div",{class:"lk-user"},window.Account?Account.avatar("big"):h("div",{class:"set-avatar big"}),h("b",null,OS.userName()),h("div",{class:"lk-pwrow"},pw,help),note));
   pw.addEventListener("click",e=>e.stopPropagation());
   const t=()=>{const d=new Date();dt.textContent=d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});clk.textContent=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(/\s?[AP]M/,"");};
   t();lockTimer=setInterval(t,5000);
+  let bad=0;const need=()=>OS.hasPassword();
+  const verify=async()=>{try{if(await OS.checkPassword(pw.value))return un();}catch(e){note.textContent=String(e.message||e);return;}
+    bad++;pw.value="";el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),500);note.textContent=bad>=3&&settings.lockHint?"Incorrect password. Hint: "+settings.lockHint:"Incorrect password. Try again.";pw.focus();};
   const un=()=>{el.classList.add("out");setTimeout(()=>el.remove(),350);clearInterval(lockTimer);removeEventListener("keydown",kd,true);};
-  const kd=e=>{if(e.key==="Enter"){e.preventDefault();un();}};
-  el.addEventListener("click",un);addEventListener("keydown",kd,true);document.body.append(el);el.focus();
+  const kd=e=>{if(e.key==="Enter"){e.preventDefault();need()?verify():un();}else if(need()&&e.target!==pw&&e.key.length===1&&!e.metaKey&&!e.ctrlKey)pw.focus();};
+  el.addEventListener("click",()=>need()?pw.focus():un());addEventListener("keydown",kd,true);document.body.append(el);need()?pw.focus():el.focus();
 };
 OS.logout=function(){closeAll();OS.lock();};
 
@@ -547,6 +556,7 @@ function init(){
   $("#desktop").addEventListener("contextmenu",e=>{if(window.Desktop&&Desktop.menu)return;if(e.target.id==="desktop"||e.target.id==="windows"){e.preventDefault();OS.showMenu(null,[{label:"New Finder Window",fn:()=>WM.open("finder")},{label:"Change Wallpaper…",fn:()=>WM.open("settings",{pane:"wallpaper"})},{label:OS.isFull()?"Exit Full Screen":"Enter Full Screen",fn:OS.toggleFullscreen}],{x:e.clientX,y:e.clientY});}});
   const q=new URLSearchParams(location.search);
   OS.on("booted",()=>{
+    if(settings.lockHash)OS.lock();   /* a password is set: start locked */
     if(q.get("open"))q.get("open").split(",").forEach(a=>WM.open(a));
     else if(!q.has("clean")){
       const sf=WM.open("safari");   /* default: Safari on macosicons.com (through the proxy when the server is running) */

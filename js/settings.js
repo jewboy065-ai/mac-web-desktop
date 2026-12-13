@@ -205,7 +205,19 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
       sec("Application Notifications"),
       grp(...NOTIF_APPS.map(a=>h("div",{class:"set-row click",onclick:()=>show("notifications/"+a[0])},h("div",{class:"si-app",html:Icons.app(a[0])}),h("div",{class:"lbl"},h("b",null,a[1]),h("small",null,A[a[0]]===false?"Off":a[2])),h("span",{class:"chev",html:Icons.sym("fwd",12,1.8)})))));
     return f;};
-  P.lock=()=>{const f=document.createDocumentFragment();f.append(hero("lock","Lock Screen",DESC.lock),grp(row({label:"Lock Screen now",chev:true,onclick:()=>OS.lock()})));return f;};
+  P.lock=()=>{const f=document.createDocumentFragment();f.append(hero("lock","Lock Screen",DESC.lock));
+    const has=OS.hasPassword();const msg=h("small",{class:"muted",style:"display:block;margin:2px 4px 12px;line-height:1.4"},"");
+    const inp=(ph,type)=>h("input",{type:type||"password",class:"set-sel key",placeholder:ph,autocomplete:"off",spellcheck:"false"});
+    const cur=inp("Current password"),n1=inp("New password"),n2=inp("Verify password"),hint=inp("Hint (optional)","text");
+    const say=(t,ok)=>{msg.textContent=t;msg.style.color=ok?"#30a14e":"#d93025";};
+    const guard=async()=>{if(has&&!(await OS.checkPassword(cur.value))){say("The current password is wrong.");return false;}return true;};
+    const save=h("button",{class:"btn primary",onclick:async()=>{try{if(!(await guard()))return;if(n1.value.length<4)return say("Use at least 4 characters.");if(n1.value!==n2.value)return say("The two passwords don\u2019t match.");await OS.setPassword(n1.value,hint.value);show("lock",false);}catch(e){say(String(e.message||e));}}},has?"Change password":"Set password");
+    const rem=has?h("button",{class:"btn",onclick:async()=>{try{if(!(await guard()))return;await OS.setPassword("");show("lock",false);}catch(e){say(String(e.message||e));}}},"Remove password"):null;
+    f.append(grp(row({label:"Password",sub:has?"A password is required to unlock":"No password: click or press Enter to unlock",right:h("span",{class:"val"},has?"On":"Off")}),
+      has?row({label:"Current password",right:cur}):null,row({label:"New password",right:n1}),row({label:"Verify",right:n2}),row({label:"Password hint",right:hint}),
+      h("div",{class:"set-row",style:"justify-content:flex-end;gap:10px"},rem,save)),msg,
+      h("small",{class:"muted",style:"display:block;margin:0 4px 14px;line-height:1.45"},"The password is checked in this browser only and stored as a salted hash. It keeps casual visitors out, but anyone with access to this browser profile can bypass it."),
+      grp(row({label:"Lock Screen now",chev:true,onclick:()=>OS.lock()})));return f;};
   P.users=()=>{const f=document.createDocumentFragment();f.append(hero("users","Users & Groups","Your name is shown on the lock screen, in the Apple menu and in Messages."),grp(row({label:"Name",right:h("input",{class:"input",style:"width:220px;text-align:right",value:S.name||"",oninput:e=>{S.name=e.target.value;OS.saveSettings();nameIn.value=e.target.value;OS.emit("profile");}})})));return f;};
   P.messages=()=>{const f=document.createDocumentFragment();f.append(hero("messages","FaceTime & Messages","Peer-to-peer calls and messages over WebRTC."),grp(row({label:"My ID",sub:"Share this so friends can reach you",right:h("b",{class:"val",style:"font-family:ui-monospace,monospace;user-select:text"},window.Comms&&Comms.myId||"…")}),row({label:"Status",right:h("span",{class:"val"},window.Comms?Comms.statusText:"")})),proxyCard());return f;};
   P.menubar=()=>{const f=document.createDocumentFragment();const M=()=>S.menubar;
