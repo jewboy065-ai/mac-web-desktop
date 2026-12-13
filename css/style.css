@@ -46,7 +46,7 @@ svg{display:block}
 /* Dual rim: 1px dark outer hairline + bright inner specular rim (inset) + soft drop shadow. */
 .glass,.rim{
   position:relative;isolation:isolate;
-  border:1px solid transparent;
+  border:0;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(0,0,0,.08),0 20px 48px var(--glass-shadow);
 }
 .glass{
@@ -146,7 +146,7 @@ html.dark .dock-item .dot{background:#fff}
 .dock-item.min img,.dock-item.min svg{transform:scale(.82)}
 
 /* ============ WINDOWS ============ */
-.window{position:absolute;display:flex;flex-direction:column;border-radius:20px;min-width:260px;min-height:160px;color:var(--fg);animation:pop .2s ease-out;border:none}
+.window{position:absolute;display:flex;flex-direction:column;border-radius:22px;border:0;min-width:260px;min-height:160px;color:var(--fg);animation:pop .2s ease-out;border:none}
 @keyframes pop{from{transform:scale(.93);opacity:0}to{transform:none;opacity:1}}
 .window.inactive{--glass-shadow:rgba(0,0,0,.12)}
 .window.inactive .lights i{background:rgba(120,120,128,.45)!important;box-shadow:none}
