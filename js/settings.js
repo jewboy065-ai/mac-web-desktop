@@ -177,7 +177,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
     const flag=(k,d)=>[()=>O[k]===undefined?d:O[k],v=>{O[k]=v;}];
     f.append(sec("Other Modules"),h("small",{class:"muted",style:"display:block;margin:-4px 4px 8px;line-height:1.4"},"These modules can be added to Control Center and the Menu Bar."),
       card("acc","Accessibility Shortcuts","accessibility","#0a84ff",[["Show in Menu Bar",...flag("accMB",true)],["Show in Control Center",...flag("accCC",false)]]),
-      card("bat","Battery","battery","#30d158",[["Show in Menu Bar",()=>S.menubar.battery!==false,v=>OS.setMenubarItem("battery",v)],["Show in Control Center",...flag("batCC",false)],["Show Percentage",()=>!!S.battPct,v=>{S.battPct=v;OS.emit("battery");}]]),
+      card("bat","Battery","battery","#30d158",[["Show in Menu Bar",()=>S.menubar.battery!==false,v=>OS.setMenubarItem("battery",v)],["Show in Control Center",...flag("batCC",false)],["Show Percentage",()=>S.battPct!==false,v=>{S.battPct=v;OS.emit("battery");}]]),
       card("fus","Fast User Switching","users","#8e8e93",[["Show in Menu Bar",...flag("fusMB",false)],["Show in Control Center",...flag("fusCC",false)]]),
       card("hear","Hearing","ear","#0a84ff",[["Show in Menu Bar",...flag("hearMB",false)],["Show in Control Center",...flag("hearCC",false)]]));
     return f;};

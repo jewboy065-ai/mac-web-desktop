@@ -299,7 +299,7 @@ function renderMenubar(){
 OS.on("wifi",()=>renderMenubar());OS.on("bluetooth",()=>{});OS.on("weather",()=>renderMenubar());OS.on("profile",()=>{});
 Media.on(()=>{if(!!Media.info()!==mbNp)renderMenubar();});
 let batInfo={pct:100,charging:false,known:false};
-function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=(settings.battPct?'<span class="mb-pct">'+Math.round(batInfo.pct)+"%</span>":"")+Icons.battery(batInfo.pct,batInfo.charging);}
+function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=Icons.battery(batInfo.pct,batInfo.charging,settings.battPct!==false);}
 OS.on("battery",()=>updateBattery());
 if(navigator.getBattery)navigator.getBattery().then(bt=>{const f=()=>{batInfo={pct:bt.level*100,charging:bt.charging,known:true};updateBattery();};f();bt.addEventListener("levelchange",f);bt.addEventListener("chargingchange",f);}).catch(()=>{});
 function tick(){const c=$("#mb-clock");if(!c)return;const d=new Date(),L="en-US";c.textContent=d.toLocaleDateString(L,{weekday:"short"})+" "+d.toLocaleDateString(L,{month:"short"})+" "+d.getDate()+"  "+d.toLocaleTimeString(L,{hour:"numeric",minute:"2-digit"});}

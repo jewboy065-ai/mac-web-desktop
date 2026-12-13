@@ -82,7 +82,13 @@ const S={
  star:'<path d="M8 1.8l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z"/>', phoneic:'<path d="M4 2.5l2 .6.8 2.4-1.2 1c.8 1.6 2 2.8 3.6 3.6l1-1.2 2.4.8.6 2c0 .8-.6 1.4-1.4 1.4C6.6 13 3 9.4 2.6 3.9c0-.8.6-1.4 1.4-1.4z" fill="currentColor"/>'
 };
 function sym(name,size,sw){return '<svg viewBox="0 0 16 16" width="'+(size||16)+'" height="'+(size||16)+'" fill="none" stroke="currentColor" stroke-width="'+(sw||1.5)+'" stroke-linecap="round" stroke-linejoin="round">'+(S[name]||"")+'</svg>';}
-function battery(pct,charging){const w=Math.max(2,Math.round(16*pct/100));return '<svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.8" fill="'+(pct<=20?"#ff453a":"#fff")+'"/><path d="M23.2 4v4c.9-.3 1.4-1.1 1.4-2s-.5-1.7-1.4-2z" fill="#fff" fill-opacity=".6"/>'+(charging?'<path d="M11.5 2.3L8 6.6h2.6l-.6 3.1 3.6-4.5H11z" fill="#111" stroke="#fff" stroke-width=".4"/>':'')+'</svg>';}
+function battery(pct,charging,showPct){
+  pct=Math.max(0,Math.min(100,pct));
+  if(showPct){ /* macOS 27 menu bar style: a pill filled to the charge level with the number inside */
+    const fw=Math.max(3,Math.round(23*pct/100)),low=pct<=20&&!charging,n=Math.round(pct);
+    return '<svg width="30" height="14" viewBox="0 0 30 14"><rect x=".5" y=".5" width="26" height="13" rx="4.2" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-opacity=".55"/><rect x="2" y="2" width="'+fw+'" height="10" rx="2.8" fill="'+(low?"#ff453a":"#fff")+'" fill-opacity=".96"/><path d="M28 4.600v4.800c1-.3 1.600-1.200 1.600-2.400S29 4.900 28 4.600z" fill="#fff" fill-opacity=".55"/>'+(charging?'<path d="M7.600 3L4.800 7.300h2l-.5 3.400 2.800-4.300h-2z" fill="#34c759" stroke="#fff" stroke-width=".35" stroke-linejoin="round"/>':'')+'<text x="'+(charging?16.500:13.500)+'" y="10.200" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,\'SF Pro Text\',system-ui,sans-serif" font-size="9.200" font-weight="700" fill="'+(low?"#fff":"#3a3a40")+'" style="paint-order:stroke">'+n+'</text></svg>';
+  }
+  const w=Math.max(2,Math.round(16*pct/100));return '<svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.8" fill="'+(pct<=20?"#ff453a":"#fff")+'"/><path d="M23.2 4v4c.9-.3 1.4-1.1 1.4-2s-.5-1.7-1.4-2z" fill="#fff" fill-opacity=".6"/>'+(charging?'<path d="M11.5 2.3L8 6.6h2.6l-.6 3.1 3.6-4.5H11z" fill="#111" stroke="#fff" stroke-width=".4"/>':'')+'</svg>';}
 window.Icons={app,sym,battery,useDark,names:Array.from(PNG)};
 })();
 
