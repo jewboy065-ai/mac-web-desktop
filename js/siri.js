@@ -122,7 +122,7 @@ async function gemStream(conv,a,ui,signal){
         if(!line.startsWith("data:"))continue;const js=line.slice(5).trim();if(!js||js==="[DONE]")continue;
         let j;try{j=JSON.parse(js);}catch(e){continue;}
         const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-        parts.forEach(p=>{if(p.text){a.t+=p.text;modelParts.push({text:p.text});ui();}if(p.functionCall){calls.push(p.functionCall);modelParts.push({functionCall:p.functionCall});}});}
+        parts.forEach(p=>{if(p.text){a.t+=p.text;modelParts.push(p);ui();}if(p.functionCall){calls.push(p.functionCall);modelParts.push(p);}}); /* keep each part whole: Gemini 3 needs its thoughtSignature echoed back */}
     }
     if(!calls.length)return;
     const resp2=[];
