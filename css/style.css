@@ -801,7 +801,7 @@ html.dark .sr-glyph img{filter:invert(1);mix-blend-mode:screen}
 .mc-prog{width:320px;height:14px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}.mc-prog i{display:block;height:100%;width:0;background:linear-gradient(#5ee06f,#2e9b41);border-radius:7px;transition:width .15s}
 
 /* ===== Launchpad v2 ===== */
-#launchpad{position:fixed;inset:0;z-index:6000;display:none;flex-direction:column;align-items:center;padding:0;background:rgba(18,16,22,.5);-webkit-backdrop-filter:blur(60px) saturate(120%) brightness(.78);backdrop-filter:blur(60px) saturate(120%) brightness(.78);overflow:hidden}
+#launchpad{position:fixed;inset:0;z-index:6000;display:none;flex-direction:column;align-items:center;padding:0;background:rgba(10,10,16,.72);-webkit-backdrop-filter:blur(50px) saturate(160%);backdrop-filter:blur(50px) saturate(160%);overflow:hidden}
 #launchpad.on{display:flex;animation:lpin .28s ease-out}
 @keyframes lpin{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
 html.lp-open #dock-wrap{z-index:6100}
