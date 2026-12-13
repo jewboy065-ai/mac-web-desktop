@@ -806,7 +806,7 @@ html.dark .sr-glyph img{filter:invert(1);mix-blend-mode:screen}
 @keyframes lpin{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
 html.lp-open #dock-wrap{z-index:6100}
 html.lp-open #menubar{opacity:0;pointer-events:none}
-html.lp-open #windows{visibility:hidden;pointer-events:none}
+html.lp-open #windows{visibility:hidden !important;opacity:0 !important;pointer-events:none !important}
 .lp-search{margin-top:28px;width:168px;height:26px;border-radius:14px;display:flex;align-items:center;gap:6px;padding:0 8px;color:#fff;--glass-alpha:.28;--glass-tint-rgb:120,120,130;flex:none;z-index:2}
 .lp-search>:not(.glass-bg):not(.glass-tint){position:relative;z-index:1}
 .lp-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:11px;text-shadow:none}
