@@ -30,12 +30,22 @@ const SV={
  autofill:'<rect x="2" y="3" width="12" height="10" rx="2"/><circle cx="6" cy="8" r="1.500"/><path d="M9 7h3M9 9.500h3"/>',
  clock:'<circle cx="8" cy="8" r="6"/><path d="M8 4.500V8l2.500 1.500"/>',
  language:'<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2.500 2 9.500 0 12"/>',
- login:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 8h5M9 6l2 2-2 2"/>'
+ zoom:'<circle cx="7" cy="7" r="4"/><path d="M10 10l3.500 3.500M5.500 7h3M7 5.500v3"/>',
+ hover:'<rect x="2" y="3" width="12" height="8" rx="2"/><path d="M6 13.500h4M8 11v2.500"/>',
+ motion:'<circle cx="8" cy="8" r="5.500"/><circle cx="8" cy="8" r="2"/>',
+ speak:'<rect x="2" y="3" width="12" height="9" rx="2.500"/><path d="M5 6.500h6M5 9h4"/>',
+ audiod:'<rect x="2" y="3" width="12" height="9" rx="2.500"/><path d="M6 6.500v2M8 5.500v4M10 6.500v2"/>',
+ ear:'<path d="M5 6a3 3 0 0 1 6 0c0 2-2 2.500-2 4.500a1.500 1.500 0 0 1-3 0"/>',
+ captions:'<rect x="2" y="3.500" width="12" height="9" rx="2"/><path d="M5 7.500h2M9 7.500h2M5 10h6"/>',
+ voicec:'<path d="M3 8h.01M5.500 5.500v5M8 3.500v9M10.500 5.500v5M13 8h.01"/>',
+ keyboard:'<rect x="1.500" y="4" width="13" height="8" rx="2"/><path d="M4 7h.01M6.500 7h.01M9 7h.01M11.500 7h.01M5 9.500h6"/>',
+ pointer:'<path d="M4 2.500l8 4.500-3.500 1-1.500 3.500z"/>',
+  login:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 8h5M9 6l2 2-2 2"/>'
 };
 const sv=(n,sz,sw)=>'<svg viewBox="0 0 16 16" width="'+(sz||15)+'" height="'+(sz||15)+'" fill="none" stroke="#fff" stroke-width="'+(sw||1.4)+'" stroke-linecap="round" stroke-linejoin="round">'+(SV[n]||SV.general)+'</svg>';
 const GROUPS=[
  [["wifi","Wi-Fi","#0a84ff"],["bluetooth","Bluetooth","#0a84ff"],["network","Network","#0a84ff"],["battery","Battery","#30d158"]],
- [["general","General","#8e8e93"],["accessibility","Accessibility","#0a84ff"],["appearance","Appearance","#1c1c1e"],["siri","Apple Intelligence & Siri","#bf5af2"],["dock","Desktop & Dock","#1c1c1e"],["displays","Displays","#0a84ff"],["menubar","Menu Bar","#0a84ff"],["spotlight","Spotlight","#8e8e93"],["wallpaper","Wallpaper","#30b0c7"],["glass","Liquid Glass","#5ac8fa"]],
+ [["general","General","#8e8e93"],["accessibility","Accessibility","#0a84ff"],["controlcenter","Control Center","#8e8e93"],["appearance","Appearance","#1c1c1e"],["siri","Apple Intelligence & Siri","#bf5af2"],["dock","Desktop & Dock","#1c1c1e"],["displays","Displays","#0a84ff"],["menubar","Menu Bar","#0a84ff"],["spotlight","Spotlight","#8e8e93"],["wallpaper","Wallpaper","#30b0c7"],["glass","Liquid Glass","#5ac8fa"]],
  [["notifications","Notifications","#ff3b30"],["sound","Sound","#ff3b30"],["focus","Focus","#5e5ce6"],["screentime","Screen Time","#5e5ce6"]],
  [["lock","Lock Screen","#1c1c1e"],["privacy","Privacy & Security","#0a84ff"],["users","Users & Groups","#0a84ff"],["messages","FaceTime & Messages","#30d158"]]];
 const FLAT=GROUPS.flat();
@@ -49,10 +59,16 @@ const DESC={
  notifications:"Notification banners appear at the top right. Focus (Do Not Disturb) silences them.",
  lock:"Lock the screen with Ctrl+⌘+Q or from the Apple menu. There is no password — click or press Enter to unlock."};
 const GEN=[[["about","About","Information about this desktop","about"],["update","Software Update","Your Mac is up to date","update"],["storage","Storage","Browser storage used by this desktop","storage"]],[["airdrop","AirDrop & Continuity","","airdrop"]],[["autofill","AutoFill & Passwords","","autofill"],["datetime","Date & Time","","clock"],["language","Language & Region","","language"],["login","Login Items & Extensions","","login"]]];
+const NOTIF_APPS=[["appstore","App Store","Badges, Desktop, Time Sensitive"],["books","Books","Desktop, Time Sensitive"],["calendar","Calendar","Badges, Desktop, Sounds, Time Sensitive"],["facetime","FaceTime","Badges, Desktop, Sounds, Time Sensitive"],["mail","Mail","Badges, Desktop, Sounds"],["messages","Messages","Badges, Desktop, Sounds, Time Sensitive"],["music","Music","Desktop"],["notes","Notes","Desktop"],["photos","Photos","Desktop"],["reminders","Reminders","Badges, Desktop, Sounds, Time Sensitive"],["safari","Safari","Desktop"],["siri","Siri","Desktop"]];
+const ACC=[
+ ["Vision",[["voiceover","VoiceOver","#1c1c1e","accessibility"],["zoom","Zoom","#1c1c1e","zoom"],["hovertext","Hover Text","#0a84ff","hover"],["display","Display","#0a84ff","displays"],["motion","Motion","#30d158","motion"],["readspeak","Read & Speak","#1c1c1e","speak"],["audiodesc","Audio Descriptions","#1c1c1e","audiod"]]],
+ ["Hearing",[["hearingdev","Hearing Devices","#0a84ff","ear"],["audio","Audio","#ff3b30","sound"],["captions","Captions","#1c1c1e","captions"],["livecaptions","Live Captions","#1c1c1e","captions"],["namerec","Name Recognition","#0a84ff","accessibility"]]],
+ ["Motor",[["voicecontrol","Voice Control","#0a84ff","voicec"],["keyboard","Keyboard","#8e8e93","keyboard"],["pointer","Pointer Control","#0a84ff","pointer"]]]];
 const ACCENTS=[["#0a84ff","Blue"],["#bf5af2","Purple"],["#ff6482","Pink"],["#ff453a","Red"],["#ff9f0a","Orange"],["#ffd60a","Yellow"],["#30d158","Green"],["#98989d","Graphite"]];
 window.SettingsPages=FLAT.map(p=>({id:p[0],name:p[1],color:p[2],html:'<i class="si" style="background:'+p[2]+'">'+sv(p[0])+'</i>'}));
 const si=(n,c)=>h("i",{class:"si",style:"background:"+c,html:sv(n)});
 
+try{const _S=OS.settings;if(_S){const c=document.documentElement.classList;c.toggle("reduce-motion",!!_S.reduceMotion);c.toggle("hi-contrast",!!_S.hiContrast);c.toggle("reduce-transp",!!_S.reduceTransp);}}catch(e){}
 WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:true,mount(w,opts){
   const S=OS.settings;let hist=[],hi=-1,cur="general";
   const back=h("button",{class:"ib",html:Icons.sym("back",16,1.8),title:"Back",onclick:()=>{if(hi>0){hi--;show(hist[hi],false);}}}),fwd=h("button",{class:"ib",html:Icons.sym("fwd",16,1.8),title:"Forward",onclick:()=>{if(hi<hist.length-1){hi++;show(hist[hi],false);}}});
@@ -79,7 +95,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   const tg=(get,set)=>{const i=h("input",{type:"checkbox",checked:!!get(),onchange:e=>{set(e.target.checked);OS.saveSettings();}});return h("label",{class:"tg"},i,h("i"));};
   const row=(o)=>h("div",{class:"set-row"+(o.onclick?" click":""),onclick:o.onclick},o.icon?si(o.icon,o.color||"#8e8e93"):null,h("div",{class:"lbl"},h("b",null,o.label),o.sub?h("small",null,o.sub):null),o.right||null,o.chev?h("span",{class:"chev",html:Icons.sym("fwd",12,1.8)}):null);
   const grp=(...rows)=>h("div",{class:"set-card"},rows);
-  const hero=(icon,t,d)=>h("div",{class:"set-hero"},h("div",{class:"big",html:sv(icon,44,1.2)}),h("h1",null,t),h("p",null,d));
+  const hero=(icon,t,d)=>{const g=FLAT.find(p=>p[0]===icon)||GEN.flat().find(r=>r[3]===icon);const col=g?(g[2]&&g[2][0]==="#"?g[2]:"#8e8e93"):"#8e8e93";return h("div",{class:"set-card sr-hdr"},h("div",{class:"sr-hdr-row"},h("i",{class:"si big",style:"background:"+col,html:sv(icon,26,1.3)}),h("div",null,h("b",null,t),h("p",null,d))));};
   const sec=t=>h("h4",{class:"set-h"},t);
   const sel=(opts,get,set)=>{const s=h("select",{class:"set-sel",onchange:e=>{set(e.target.value);OS.saveSettings();}},opts.map(o=>h("option",{value:o,selected:get()===o},o)));return s;};
   const slider=(min,max,get,set,left,right)=>h("div",{class:"set-slider"},left?h("span",{html:left}):null,h("input",{type:"range",min,max,value:get(),oninput:e=>set(+e.target.value)}),right?h("span",{html:right}):null);
@@ -129,7 +145,66 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   P.displays=()=>{const f=document.createDocumentFragment();f.append(hero("displays","Displays","Brightness dims the whole desktop with an overlay."),grp(row({label:"Brightness",right:slider(20,100,()=>S.brightness,v=>{OS.setBrightness(v);OS.emit("brightness");},'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#777" stroke-width="1.6"><circle cx="8" cy="8" r="3"/></svg>','<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#777" stroke-width="1.4"><circle cx="8" cy="8" r="3.4"/></svg>')})));return f;};
   P.sound=()=>{const f=document.createDocumentFragment();f.append(hero("sound","Sound","Output volume for Music, FaceTime and Phone ringtones."),grp(row({label:"Output volume",right:slider(0,100,()=>S.volume,v=>{OS.setVolume(v);})}),row({label:"Play test sound",chev:true,onclick:()=>OS.beep([660,880])})));return f;};
   P.focus=()=>{const f=document.createDocumentFragment();f.append(hero("focus","Focus","Do Not Disturb hides notification banners and call alerts."),grp(row({icon:"focus",color:"#5e5ce6",label:"Do Not Disturb",right:tg(()=>S.dnd,v=>{S.dnd=v;OS.emit("focus");})})));return f;};
-  P.notifications=()=>{const f=document.createDocumentFragment();f.append(hero("notifications","Notifications",DESC.notifications),grp(row({label:"Allow notifications",right:tg(()=>S.notifications!==false,v=>S.notifications=v)}),row({label:"Do Not Disturb",right:tg(()=>S.dnd,v=>{S.dnd=v;OS.emit("focus");})}),row({label:"Send test notification",chev:true,onclick:()=>OS.notify({title:"Notification",body:"This is how banners look.",icon:"settings"})})));return f;};
+
+  /* ---- Accessibility: Vision / Hearing / Motor lists like macOS ---- */
+  P.accessibility=(sub)=>{
+    const f=document.createDocumentFragment();
+    if(sub){const r=ACC.flatMap(g=>g[1]).find(x=>x[0]===sub)||[sub,sub,"#8e8e93","accessibility"];
+      f.append(hero(r[3],r[1],"Options for "+r[1]+"."));
+      if(sub==="display")f.append(grp(
+        row({label:"Reduce motion",sub:"Turns off animations and transitions",right:tg(()=>S.reduceMotion,v=>{S.reduceMotion=v;document.documentElement.classList.toggle("reduce-motion",!!v);})}),
+        row({label:"Increase contrast",sub:"Makes text and controls stand out more",right:tg(()=>S.hiContrast,v=>{S.hiContrast=v;document.documentElement.classList.toggle("hi-contrast",!!v);})}),
+        row({label:"Reduce transparency",sub:"Uses solid backgrounds in place of Liquid Glass",right:tg(()=>S.reduceTransp,v=>{S.reduceTransp=v;document.documentElement.classList.toggle("reduce-transp",!!v);})})));
+      else if(sub==="motion")f.append(grp(row({label:"Reduce motion",right:tg(()=>S.reduceMotion,v=>{S.reduceMotion=v;document.documentElement.classList.toggle("reduce-motion",!!v);})})));
+      else if(sub==="zoom")f.append(grp(row({label:"Page zoom",sub:"Use your browser’s zoom (Ctrl/⌘ and + or −) to scale this desktop",right:h("span",{class:"val"},Math.round(devicePixelRatio*100)+"%")})));
+      else f.append(grp(row({label:r[1],sub:"This area has no adjustable options in the web edition."})));
+      return f;}
+    f.append(hero("accessibility","Accessibility","Personalise your Mac in ways that work best for you with accessibility features for vision, hearing, motor, speech and cognition."));
+    ACC.forEach(g=>f.append(sec(g[0]),grp(...g[1].map(r=>row({icon:r[3],color:r[2],label:r[1],chev:true,onclick:()=>show("accessibility/"+r[0])})))));
+    return f;};
+  /* ---- Control Center: modules and their menu bar visibility ---- */
+  P.controlcenter=()=>{
+    const f=document.createDocumentFragment();const M=S.ccMods=S.ccMods||{};
+    const MODS=[["wifi","Wi-Fi","wifi","#0a84ff","Show in Menu Bar"],["bluetooth","Bluetooth","bluetooth","#0a84ff","Show in Menu Bar"],["airdrop","AirDrop","airdrop","#a7c4ee","Don’t Show in Menu Bar"],["focus","Focus","focus","#5e5ce6","Show When Active"],["stage","Stage Manager","dock","#1c1c1e","Don’t Show in Menu Bar"],["mirror","Screen Mirroring","displays","#7fb8ef","Show When Active"],["display","Display","displays","#0a84ff","Show When Active"],["sound","Sound","sound","#ff3b30","Always Show in Menu Bar"],["nowplaying","Now Playing","sound","#ff9f0a","Show When Active"]];
+    const OPTS=["Show in Menu Bar","Don’t Show in Menu Bar","Show When Active"];const OPTS_S=["Always Show in Menu Bar","Don’t Show in Menu Bar","Show When Active"];
+    const LIVE=["wifi","bluetooth","sound","nowplaying"];
+    f.append(hero("controlcenter","Control Center","Choose which controls appear in Control Center and the menu bar."),
+      sec("Control Center Modules"),h("small",{class:"muted",style:"display:block;margin:-4px 4px 8px;line-height:1.4"},"These modules are always visible in Control Center. You can choose when they should also show in the Menu Bar."),
+      grp(...MODS.map(m=>row({icon:m[2],color:m[3],label:m[1],right:sel(m[0]==="sound"?OPTS_S:OPTS,()=>M[m[0]]||m[4],v=>{M[m[0]]=v;if(LIVE.includes(m[0]))OS.setMenubarItem(m[0],!/^Don/.test(v));})}))));
+    const O=S.ccOther=S.ccOther||{};
+    const sub=(label,get,set)=>h("div",{class:"set-row sub"},h("div",{class:"lbl"},h("b",null,label)),tg(get,set));
+    const card=(key,label,icon,color,subs)=>grp(row({icon,color,label}),...subs.map(x=>sub(x[0],x[1],x[2])));
+    const flag=(k,d)=>[()=>O[k]===undefined?d:O[k],v=>{O[k]=v;}];
+    f.append(sec("Other Modules"),h("small",{class:"muted",style:"display:block;margin:-4px 4px 8px;line-height:1.4"},"These modules can be added to Control Center and the Menu Bar."),
+      card("acc","Accessibility Shortcuts","accessibility","#0a84ff",[["Show in Menu Bar",...flag("accMB",true)],["Show in Control Center",...flag("accCC",false)]]),
+      card("bat","Battery","battery","#30d158",[["Show in Menu Bar",()=>S.menubar.battery!==false,v=>OS.setMenubarItem("battery",v)],["Show in Control Center",...flag("batCC",false)],["Show Percentage",()=>!!S.battPct,v=>{S.battPct=v;OS.emit("battery");}]]),
+      card("fus","Fast User Switching","users","#8e8e93",[["Show in Menu Bar",...flag("fusMB",false)],["Show in Control Center",...flag("fusCC",false)]]),
+      card("hear","Hearing","ear","#0a84ff",[["Show in Menu Bar",...flag("hearMB",false)],["Show in Control Center",...flag("hearCC",false)]]));
+    return f;};
+  /* ---- Notifications: Notification Center options + per-app list ---- */
+  P.notifications=(sub)=>{
+    const f=document.createDocumentFragment();const A=S.notifApps=S.notifApps||{};
+    if(sub){const a=NOTIF_APPS.find(x=>x[0]===sub)||[sub,sub,""];
+      f.append(grp(h("div",{class:"set-row"},h("div",{class:"si-app",html:Icons.app(a[0])}),h("div",{class:"lbl"},h("b",null,a[1]))),row({label:"Allow notifications",right:tg(()=>A[sub]!==false,v=>{A[sub]=v;})})),
+        grp(row({label:"Send test notification",chev:true,onclick:()=>OS.notify({title:a[1],body:"This is how banners from "+a[1]+" look.",icon:a[0]})})));return f;}
+    const O=S.ncOpts=S.ncOpts||{};
+    const subrow=(label,right)=>h("div",{class:"set-row sub"},h("div",{class:"lbl"},h("b",null,label)),right);
+    f.append(hero("notifications","Notifications","Customize when and how notifications appear, if they play a sound, and which apps can send them."),
+      sec("Notification Center"),h("small",{class:"muted",style:"display:block;margin:-4px 4px 8px;line-height:1.4"},"Notification Center shows your notifications in the top-right corner of your screen. Banners appear there too, and Focus silences them."),
+      grp(
+        row({label:"Allow notifications",right:tg(()=>S.notifications!==false,v=>S.notifications=v)}),
+        row({label:"Do Not Disturb",right:tg(()=>S.dnd,v=>{S.dnd=v;OS.emit("focus");})}),
+        row({label:"Show previews",right:sel(["Always","When Unlocked","Never"],()=>O.previews||"When Unlocked",v=>O.previews=v)}),
+        h("div",{class:"set-row"},h("div",{class:"lbl"},h("b",null,"Show Notifications:"))),
+        subrow("when display is sleeping",tg(()=>!!O.sleeping,v=>O.sleeping=v)),
+        subrow("when screen is locked",tg(()=>O.locked!==false,v=>O.locked=v)),
+        subrow("when mirroring or sharing the display",sel(["Notifications Off","Notifications On"],()=>O.mirroring||"Notifications Off",v=>O.mirroring=v)),
+        row({label:"Allow notifications from iPhone",right:h("span",{class:"val"},"On"),chev:true}),
+        row({label:"Summarize notifications",right:h("span",{class:"val"},"On"),chev:true}),
+        row({label:"Send test notification",chev:true,onclick:()=>OS.notify({title:"Notification",body:"This is how banners look.",icon:"settings"})})),
+      sec("Application Notifications"),
+      grp(...NOTIF_APPS.map(a=>h("div",{class:"set-row click",onclick:()=>show("notifications/"+a[0])},h("div",{class:"si-app",html:Icons.app(a[0])}),h("div",{class:"lbl"},h("b",null,a[1]),h("small",null,A[a[0]]===false?"Off":a[2])),h("span",{class:"chev",html:Icons.sym("fwd",12,1.8)})))));
+    return f;};
   P.lock=()=>{const f=document.createDocumentFragment();f.append(hero("lock","Lock Screen",DESC.lock),grp(row({label:"Lock Screen now",chev:true,onclick:()=>OS.lock()})));return f;};
   P.users=()=>{const f=document.createDocumentFragment();f.append(hero("users","Users & Groups","Your name is shown on the lock screen, in the Apple menu and in Messages."),grp(row({label:"Name",right:h("input",{class:"input",style:"width:220px;text-align:right",value:S.name||"",oninput:e=>{S.name=e.target.value;OS.saveSettings();nameIn.value=e.target.value;OS.emit("profile");}})})));return f;};
   P.messages=()=>{const f=document.createDocumentFragment();f.append(hero("messages","FaceTime & Messages","Peer-to-peer calls and messages over WebRTC."),grp(row({label:"My ID",sub:"Share this so friends can reach you",right:h("b",{class:"val",style:"font-family:ui-monospace,monospace;user-select:text"},window.Comms&&Comms.myId||"…")}),row({label:"Status",right:h("span",{class:"val"},window.Comms?Comms.statusText:"")})),proxyCard());return f;};
@@ -228,7 +303,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
         row({label:"Compact Siri panel",chev:true,onclick:()=>Siri.openPanel()}),
         row({label:"Clear conversation history",chev:true,onclick:()=>{if(confirm("Delete all Siri conversations?")){localStorage.removeItem("mw.siriConvs");location.reload();}}})));
     return f;};
-  ["accessibility","spotlight","privacy"].forEach(id=>{P[id]=()=>{const f=document.createDocumentFragment();const g=FLAT.find(p=>p[0]===id);f.append(hero(id,g[1],DESC[id]));return f;};});
+  ["spotlight","privacy"].forEach(id=>{P[id]=()=>{const f=document.createDocumentFragment();const g=FLAT.find(p=>p[0]===id);f.append(hero(id,g[1],DESC[id]));return f;};});
 
 
   /* ---- Google account (Google Identity Services). Client ID lives in localStorage via OS.settings.googleClientId; never hardcoded. ---- */
@@ -265,7 +340,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   function show(id,push){
     if(push!==false){hist=hist.slice(0,hi+1);hist.push(id);hi=hist.length-1;}
     cur=id;const [base,sub]=id.split("/");const g=FLAT.find(p=>p[0]===base);
-    title.textContent=sub?(GEN.flat().find(r=>r[0]===sub)||[0,sub])[1]:(g?g[1]:(base==="account"?"Google Account":""));
+    title.textContent=sub?(GEN.flat().find(r=>r[0]===sub)||ACC.flatMap(g=>g[1]).find(r=>r[0]===sub)||NOTIF_APPS.find(r=>r[0]===sub)||[0,sub])[1]:(g?g[1]:(base==="account"?"Google Account":""));
     pane.innerHTML="";const fn=P[id]||P[base];pane.append(fn(sub));pane.scrollTop=0;
     back.disabled=hi<=0;fwd.disabled=hi>=hist.length-1;buildList();
   }

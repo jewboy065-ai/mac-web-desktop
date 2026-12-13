@@ -84,6 +84,7 @@ let audioCtx=null;
 OS.beep=function(freqs,dur){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const g=audioCtx.createGain();g.gain.value=.08*(settings.volume/100);g.connect(audioCtx.destination);let t=audioCtx.currentTime;(freqs||[880]).forEach(f=>{const o=audioCtx.createOscillator();o.type="sine";o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+(dur||.12));t+=(dur||.12)+.03;});}catch(e){}};
 OS.notify=function(o){
   if((settings.dnd||settings.notifications===false)&&!o.force)return{close(){}};
+  if(!o.force&&settings.notifApps&&o.icon&&settings.notifApps[o.icon]===false)return{close(){}};
   const ic=h("div",{class:"ic",html:Icons.app(o.icon||"settings")});
   const el=h("div",{class:"banner glass"},ic,h("div",{class:"tx"},h("b",null,o.title||""),o.body?h("span",null,o.body):null,
     o.actions?h("div",{class:"acts"},o.actions.map(a=>h("button",{class:"btn "+(a.cls||""),onclick:e=>{e.stopPropagation();a.fn&&a.fn();close();}},a.label))):null));
@@ -119,8 +120,13 @@ OS.lock=function(on){
   if(on===false){if(el)el.remove();clearInterval(lockTimer);return;}
   if(el)return;
   const clk=h("div",{class:"lk-time"}),dt=h("div",{class:"lk-date"});
-  el=h("div",{id:"lock",tabindex:"0"},h("div",{class:"lk-bg"}),dt,clk,h("div",{class:"lk-user"},window.Account?Account.avatar("big"):h("div",{class:"set-avatar big"}),h("b",null,OS.userName()),h("small",null,"Click or press Enter to unlock")));
-  const t=()=>{const d=new Date();dt.textContent=d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});clk.textContent=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(/\s?[AP]M/,"");};
+  const pw=h("input",{class:"lk-pw",type:"password",placeholder:"Enter Password",autocomplete:"off",spellcheck:"false"});
+  const help=h("button",{class:"lk-help",title:"Password hint",html:"?",onclick:e=>{e.stopPropagation();note.textContent="There is no password. Press Enter or click anywhere to unlock.";}});
+  const note=h("small",{class:"lk-note"},"Press Enter or click to unlock");
+  const stat=h("div",{class:"lk-status"},h("span",null,"U.S."),h("span",{html:'<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".6" y=".6" width="14.800" height="9.800" rx="2.200"/><path d="M3 4h.01M5.500 4h.01M8 4h.01M10.500 4h.01M12.500 4h.01M4 7h8"/></svg>'}),h("span",{html:'<svg width="22" height="11" viewBox="0 0 22 11"><rect x=".6" y=".6" width="18.500" height="9.800" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.100" opacity=".6"/><rect x="2" y="2" width="15.500" height="7" rx="1.500" fill="currentColor"/><path d="M20.500 3.500v4" stroke="currentColor" stroke-width="1.400" stroke-linecap="round" opacity=".6"/></svg>'}),h("span",{html:Icons.sym("wifi",15,1.6)}),h("span",{html:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M8 1.500v6M4.500 3.600a5.500 5.500 0 1 0 7 0"/></svg>'}));
+  el=h("div",{id:"lock",tabindex:"0"},h("div",{class:"lk-bg"}),stat,dt,clk,h("div",{class:"lk-user"},window.Account?Account.avatar("big"):h("div",{class:"set-avatar big"}),h("b",null,OS.userName()),h("div",{class:"lk-pwrow"},pw,help),note));
+  pw.addEventListener("click",e=>e.stopPropagation());
+  const t=()=>{const d=new Date();dt.textContent=d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});clk.textContent=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(/\s?[AP]M/,"");};
   t();lockTimer=setInterval(t,5000);
   const un=()=>{el.classList.add("out");setTimeout(()=>el.remove(),350);clearInterval(lockTimer);removeEventListener("keydown",kd,true);};
   const kd=e=>{if(e.key==="Enter"){e.preventDefault();un();}};
@@ -284,7 +290,8 @@ function renderMenubar(){
 OS.on("wifi",()=>renderMenubar());OS.on("bluetooth",()=>{});OS.on("weather",()=>renderMenubar());OS.on("profile",()=>{});
 Media.on(()=>{if(!!Media.info()!==mbNp)renderMenubar();});
 let batInfo={pct:100,charging:false,known:false};
-function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=Icons.battery(batInfo.pct,batInfo.charging);}
+function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=(settings.battPct?'<span class="mb-pct">'+Math.round(batInfo.pct)+"%</span>":"")+Icons.battery(batInfo.pct,batInfo.charging);}
+OS.on("battery",()=>updateBattery());
 if(navigator.getBattery)navigator.getBattery().then(bt=>{const f=()=>{batInfo={pct:bt.level*100,charging:bt.charging,known:true};updateBattery();};f();bt.addEventListener("levelchange",f);bt.addEventListener("chargingchange",f);}).catch(()=>{});
 function tick(){const c=$("#mb-clock");if(!c)return;const d=new Date(),L="en-US";c.textContent=d.toLocaleDateString(L,{weekday:"short"})+" "+d.toLocaleDateString(L,{month:"short"})+" "+d.getDate()+"  "+d.toLocaleTimeString(L,{hour:"numeric",minute:"2-digit"});}
 setInterval(tick,5000);

@@ -1557,3 +1557,27 @@ html:not(.wp-dark) #menubar{text-shadow:0 0 8px rgba(0,0,0,.22)}
 .window[data-app="siri"] .sr-glyph{filter:none;opacity:.2;color:#fff}.sr-glyph svg{width:100%;height:100%}
 #spotlight .sp-chips .chip{background:rgba(40,36,34,.5)}#spotlight .sp-chips .chip.on{background:rgba(255,255,255,.4)}
 #spotlight .box{outline:0}
+
+/* ======== System Settings panes, lock screen, accessibility display options ======== */
+.set-row.sub{padding-left:44px;min-height:40px}
+.si.big{width:46px;height:46px;border-radius:11px}.si.big svg{width:26px;height:26px}
+.sr-hdr .si.big{flex:none}
+.si-app{width:30px;height:30px;flex:none;display:grid;place-items:center}.si-app svg,.si-app img{width:100%;height:100%;display:block}
+.mb-pct{font-size:12px;font-weight:500;margin-right:4px}
+html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+html.hi-contrast{filter:contrast(1.14)}
+html.reduce-transp .glass>[class^="glass-"]{display:none!important}
+html.reduce-transp .glass{background:rgba(246,246,248,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.dark.reduce-transp .glass{background:rgba(34,34,38,.97)!important}
+#lock .lk-bg{filter:brightness(.92) saturate(1.08);transform:none}
+#lock{padding-top:8vh;text-shadow:0 1px 14px rgba(0,0,0,.28)}
+.lk-status{position:absolute;top:10px;right:20px;display:flex;gap:14px;align-items:center;font-size:12px;font-weight:600}
+.lk-status svg{display:block}
+.lk-date{font-size:26px;font-weight:600;opacity:.92}
+.lk-time{font-size:min(150px,22vw);font-weight:700;letter-spacing:-.02em;line-height:1.02;color:rgba(255,255,255,.9)}
+.lk-user{bottom:9vh;gap:6px}.lk-user b{font-size:15px;font-weight:600}
+.lk-pwrow{display:flex;gap:8px;align-items:center;margin-top:4px}
+.lk-pw{width:160px;height:28px;border-radius:14px;border:0;outline:0;background:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:0 14px;font-size:12px;text-shadow:none}
+.lk-pw::placeholder{color:rgba(255,255,255,.85)}
+.lk-help{width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.28);color:#fff;font-size:12px;font-weight:600;padding:0;cursor:default}
+.lk-note{font-size:11px;opacity:.9;text-align:center;max-width:230px;line-height:1.35}
