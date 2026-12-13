@@ -204,7 +204,8 @@ const G={
 };
 OS.glyph=(n,s)=>SVG(G[n],s);
 const gl=OS.glyph;
-const mbOn=k=>settings.menubar[k]!==false;
+const MB_OFF={weather:1,sound:1,bluetooth:1,spotlight:1};
+const mbOn=k=>settings.menubar[k]===undefined?!MB_OFF[k]:settings.menubar[k]!==false;
 const recent=()=>Store.get("recent",[]);
 function appleItems(){
   const name=OS.userName();
@@ -271,6 +272,7 @@ function renderMenubar(){
   if(mbOn("spotlight"))ext("mb-sp",Icons.sym("search",15,1.8),()=>OS.spotlight(true),"Spotlight");
   if(window.CC)CC.menubarIds().forEach(id=>{const d=CC.def(id);ext("mb-x-"+id,CC.glyph(d.g,16),el=>CC.action(id,el),d.name);});
   if(mbOn("controlcenter"))ext("mb-cc",Icons.sym("sliders",16,1.6),()=>ccToggle(),"Control Center");
+  if(window.Siri)ext("mb-siri",'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.2 7.6c2.2 1.8 4.4 1.8 6 .3s3.6-1.6 5.6 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',()=>Siri.openPanel(),"Siri");
   if(mbOn("clock"))right.append(h("div",{class:"mb-item",id:"mb-clock"}));
   mb.append(left,right);tick();updateBattery();
   if($("#ctrl").classList.contains("on")&&$("#mb-cc"))$("#mb-cc").classList.add("open");
@@ -279,7 +281,7 @@ function renderMenubar(){
 OS.on("wifi",()=>renderMenubar());OS.on("bluetooth",()=>{});OS.on("weather",()=>renderMenubar());OS.on("profile",()=>{});
 Media.on(()=>{if(!!Media.info()!==mbNp)renderMenubar();});
 let batInfo={pct:100,charging:false,known:false};
-function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=(batInfo.known?'<span>'+Math.round(batInfo.pct)+'%</span>':'<span>100%</span>')+Icons.battery(batInfo.pct,batInfo.charging);}
+function updateBattery(){const b=$("#mb-bat");if(!b)return;b.innerHTML=Icons.battery(batInfo.pct,batInfo.charging);}
 if(navigator.getBattery)navigator.getBattery().then(bt=>{const f=()=>{batInfo={pct:bt.level*100,charging:bt.charging,known:true};updateBattery();};f();bt.addEventListener("levelchange",f);bt.addEventListener("chargingchange",f);}).catch(()=>{});
 function tick(){const c=$("#mb-clock");if(!c)return;const d=new Date(),L="en-US";c.textContent=d.toLocaleDateString(L,{weekday:"short"})+" "+d.toLocaleDateString(L,{month:"short"})+" "+d.getDate()+"  "+d.toLocaleTimeString(L,{hour:"numeric",minute:"2-digit"});}
 setInterval(tick,5000);
@@ -313,9 +315,9 @@ OS.accountName=()=>window.Account&&Account.user?Account.user.name:null;
 OS.int={gl,save,settings,ccClose,timerPop,screenshot,closeMenus,renderMenubar,batInfo:()=>batInfo};
 
 /* ---------- Dock ---------- */
-const DOCK=["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","calendar","contacts","reminders","notes","tv","music","photobooth","appstore","settings"];
+const DOCK=["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","calendar","contacts","reminders","notes","tv","music","appstore","iphone-mirroring","siri","settings"];
 function iconName(id){return id;}
-OS.dockList=function(){if(Store.get("dockVer",0)<2){Store.set("dockApps",null);Store.set("dockVer",2);}const saved=Store.get("dockApps",null);const base=Array.isArray(saved)?saved.filter(id=>WM.apps[id]):DOCK.slice();return base;};
+OS.dockList=function(){if(Store.get("dockVer",0)<3){Store.set("dockApps",null);Store.set("dockVer",3);}const saved=Store.get("dockApps",null);const base=Array.isArray(saved)?saved.filter(id=>WM.apps[id]):DOCK.slice();return base;};
 OS.dockHas=id=>OS.dockList().includes(id);
 OS.setDockHas=function(id,on){let l=OS.dockList().slice();if(on&&!l.includes(id))l.push(id);if(!on)l=l.filter(x=>x!==id);Store.set("dockApps",l);buildDock();};
 function buildDock(){
