@@ -47,7 +47,7 @@ svg{display:block}
 .glass,.rim{
   position:relative;isolation:isolate;
   border:0;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(0,0,0,.08),0 20px 48px var(--glass-shadow);
+  box-shadow:inset 0 1.5px 1.5px rgba(255,255,255,.9),inset 0 -1px 2px rgba(0,0,0,.06),0 24px 60px rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.1);
 }
 .glass{
   -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
@@ -453,7 +453,7 @@ html.dark .set-card{background:rgba(255,255,255,.08)}
 #ctrl.on{display:block;animation:ccin .26s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes ccin{from{opacity:0;transform:scale(.9) translateY(-6px)}to{opacity:1;transform:none}}
 .cc-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:71px;gap:12px}
-.cc-t{border-radius:24px;--glass-tint-rgb:88,98,124;--glass-alpha:var(--ga-cc);display:flex;align-items:center;transition:transform .12s;cursor:default;min-width:0}
+.cc-t{border-radius:28px;--glass-tint-rgb:70,140,255;--glass-alpha:calc(var(--ga-cc) + .15);display:flex;align-items:center;transition:transform .12s;cursor:default;min-width:0}
 .cc-t:active{transform:scale(.95)}
 .cc-t>:not(.glass-bg):not(.glass-tint){position:relative;z-index:1}
 .cc-wide{grid-column:span 2;padding:0 14px;gap:10px}
@@ -461,7 +461,7 @@ html.dark .set-card{background:rgba(255,255,255,.08)}
 .cc-circle .gl{display:grid;place-items:center}
 .cc-ic{width:36px;height:36px;border-radius:50%;background:rgba(120,125,140,.5);display:grid;place-items:center;flex:none;font-style:normal}
 .cc-t.on .cc-ic{background:#fff;color:var(--accent);text-shadow:none}
-.cc-circle.on{--glass-tint-rgb:10,132,255;--glass-alpha:.9}
+.cc-circle.on{--glass-tint-rgb:0,122,255;--glass-alpha:.95}
 .cc-tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}.cc-tx b{font-weight:600;font-size:13px}.cc-tx small{font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-np{grid-column:span 2;grid-row:span 2;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 10px 8px;text-align:center}
 .np-art{width:62px;height:62px;border-radius:12px;background:#555 center/cover;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}.np-art.ph{background:linear-gradient(135deg,#ff6b7a,#ff3b30)}
@@ -673,7 +673,7 @@ html.dark .sr-main{background:rgba(30,30,34,.75)}
 .sp-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.25) 65%,transparent)}
 #siri-panel.thinking .sp-orb{animation:spin2 1.2s linear infinite}
 @keyframes spin2{to{transform:rotate(360deg)}}
-html.dark .cc-circle.on{--glass-tint-rgb:10,132,255;--glass-alpha:.9}
+html.dark .cc-circle.on{--glass-tint-rgb:0,122,255;--glass-alpha:.95}
 .mu-row .tt{display:flex;flex-direction:column;line-height:1.3}
 .mu-row.now .tt b{color:#fa2d48}
 .st-chart .ax{font-size:13px}
