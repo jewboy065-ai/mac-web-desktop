@@ -140,7 +140,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
       sec("Allow in the Menu Bar"),grp(...items.slice(5).map(i=>row({icon:i[2],color:"#8e8e93",label:i[1],right:tg(()=>M()[i[0]]!==false,v=>OS.setMenubarItem(i[0],v))}))));return f;};
   P.wallpaper=()=>{const f=document.createDocumentFragment();const cur=OS.currentWallpaper();
     f.append(h("div",{class:"set-card pad wp-prev"},h("div",{class:"wp-pv",style:"background-image:url("+cur.file+")"}),h("div",{style:"flex:1"},h("small",{class:"muted"},"Current wallpaper"),h("h3",{style:"margin:2px 0 10px"},cur.name),h("div",{class:"row",style:"justify-content:space-between"},h("span",null,"Show on all Spaces"),tg(()=>S.spaces,v=>S.spaces=v)))));
-    const rows=[["Golden Gate","mac27"]];
+    const rows=[["Golden Gate","gg"],["Silk","mac27"]];
     rows.forEach(([t,c])=>{const items=OS.WALLPAPERS.filter(x=>x.cat===c);const rw=h("div",{class:"wp-row"});const head=h("div",{class:"wp-head"},h("b",null,t),h("a",{class:"showall",onclick:()=>{rw.classList.toggle("all");a.textContent=rw.classList.contains("all")?"Show Less":"Show All";}},"Show All"));const a=head.lastChild;
       items.forEach(x=>rw.append(thumb(x)));f.append(h("div",{class:"wp-sec"},head,rw));});
     return f;};

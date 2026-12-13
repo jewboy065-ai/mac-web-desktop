@@ -1460,3 +1460,12 @@ html.dark .window>.glass-tint{background:rgba(48,48,54,.82)}
 .cc-t.cc-slider{text-align:left}
 .cc-slider>b{align-self:flex-start;text-align:left}
 @media (min-height:700px){#ctrl .cc-grid{overflow:visible;padding:0;margin:0}}
+
+/* ---- macOS 27 pass 3: thin clear dock tray like Apple's, legible menu bar on photo wallpapers ---- */
+#dock{padding:6px 10px;border:.5px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 -.5px 0 rgba(255,255,255,.3),0 10px 28px rgba(0,0,0,.2),0 0 0 .5px rgba(0,0,0,.14)}
+#dock>.glass-tint{background:rgba(255,255,255,calc(.1 + .3 * var(--dock-gt)))}
+#dock::after{opacity:.3}
+.dock-sep{border-left:1px solid rgba(255,255,255,.45);margin:5px 5px 6px}
+#menubar{text-shadow:0 0 8px rgba(0,0,0,.28)}
+html:not(.wp-dark) #menubar{text-shadow:0 0 8px rgba(0,0,0,.22)}
