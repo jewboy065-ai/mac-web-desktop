@@ -105,7 +105,7 @@ function sameOrigin(req) {
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
 app.get("/api/gemini/status", (req, res) => res.json({ hasKey: !!process.env.GEMINI_API_KEY }));
-app.post("/api/gemini", express.json({ limit: "1mb" }), async (req, res) => {
+app.post("/api/gemini", express.json({ limit: "25mb" }), async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: { message: "GEMINI_API_KEY is not set on the server" } });
   if (!sameOrigin(req)) return res.status(403).json({ error: { message: "cross-origin use of the server key is not allowed" } });
@@ -142,13 +142,18 @@ app.post("/api/fish-tts", express.json({ limit: "64kb" }), async (req, res) => {
   try {
     const body = { text: t, format: "mp3", latency: "balanced" };
     if (v) body.reference_id = v;
-    const up = await fetch("https://api.fish.audio/v1/tts", {
-      method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json", model: m }, body: JSON.stringify(body),
+    const call = (mdl) => fetch("https://api.fish.audio/v1/tts", {
+      method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json", model: mdl }, body: JSON.stringify(body),
       signal: AbortSignal.timeout(30000),
     });
+    let up = await call(m);
+    // 402 = no credits on that model; the "-free" variant of a model name is the free tier, so retry with it.
+    if (up.status === 402 && !/-free$/.test(m)) { const r2 = await call(m + "-free"); if (r2.ok || r2.status !== 402) up = r2; }
     if (!up.ok) {
       let msg = ""; try { msg = (await up.text()).slice(0, 300); } catch {}
-      return res.status(up.status).json({ error: { message: "Fish Audio " + up.status + (msg ? ": " + msg : "") } });
+      const why = up.status === 402 ? " (out of credits, and the free model was refused too; top up at fish.audio)"
+        : up.status === 401 ? " (the API key was rejected)" : up.status === 429 ? " (rate limited, try again in a moment)" : "";
+      return res.status(up.status).json({ error: { message: "Fish Audio " + up.status + why + (msg ? ": " + msg : "") } });
     }
     res.setHeader("content-type", "audio/mpeg"); res.setHeader("cache-control", "no-store");
     res.send(Buffer.from(await up.arrayBuffer()));

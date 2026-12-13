@@ -100,12 +100,14 @@ async function local(text){
 }
 
 /* ---------- Gemini (client or server) ---------- */
-const SYSTEM0="You are Siri on macOS Web; be concise. Use the provided functions to act on the user's desktop (open apps, play music previews, timers, settings, web search, weather) instead of explaining how.";
+const SYSTEM0="You are Siri on macOS Web; be concise. Use the provided functions to act on the user's desktop (open apps, play music previews, timers, settings, web search, weather) instead of explaining how. The user can attach photos, PDFs, text files, or a screenshot of their screen; when they do, look at them and answer about them directly.";
 const sysText=()=>SYSTEM0+(OS.accountName&&OS.accountName()?" The user's name is "+Account.first()+"; greet them by name when appropriate.":"");
+const partsOf=new WeakMap(); /* message -> Gemini parts for its attachments (kept in memory only, never saved) */
 async function gemStream(conv,a,ui,signal){
   const m=await mode();if(m==="none")throw new Error("nokey");
   const c=cfg.get();
-  const hist=[];conv.msgs.forEach(x=>{if(x.r==="u")hist.push({role:"user",parts:[{text:x.t}]});else if(x.r==="a"&&x!==a&&x.t)hist.push({role:"model",parts:[{text:x.t}]});});
+  const hist=[];const uMsgs=conv.msgs.filter(x=>x.r==="u"&&partsOf.has(x)),keepAtt=new Set(uMsgs.slice(-2));
+  conv.msgs.forEach(x=>{if(x.r==="u")hist.push({role:"user",parts:[{text:x.q||x.t||"(attachment)"}].concat(keepAtt.has(x)?partsOf.get(x):[])});else if(x.r==="a"&&x!==a&&x.t)hist.push({role:"model",parts:[{text:x.t}]});});
   let contents=hist.slice(-20);
   for(let round=0;round<4;round++){
     const body={systemInstruction:{parts:[{text:sysText()}]},contents,tools:TOOLS};
@@ -148,13 +150,18 @@ function setThinking(on){Siri.thinking=on;document.documentElement.classList.tog
 function orb(){const o=$("#siri-orb");if(!o)return;const active=Siri.thinking||$("#siri-panel")&&$("#siri-panel").classList.contains("on")||Siri.listening;o.classList.toggle("on",!!active);}
 Siri.orb=orb;
 async function ask(conv,text){
-  text=text.trim();if(!text||Siri.thinking)return;
-  if(!conv.msgs.length)conv.title=text.length>40?text.slice(0,38)+"…":text;
-  conv.msgs.push({r:"u",t:text});conv.ts=Date.now();const a={r:"a",t:"",cards:null};conv.msgs.push(a);saveC();setThinking(true);emit();
+  text=(text||"").trim();if((!text&&!Siri.pending.length)||Siri.thinking)return;
+  const atts=Siri.pending.splice(0);
+  const title0=text||(atts[0]&&atts[0].name)||"New Conversation";
+  if(!conv.msgs.length)conv.title=title0.length>40?title0.slice(0,38)+"…":title0;
+  const um={r:"u",t:text};
+  if(atts.length){um.atts=atts.map(x=>({name:x.name,mime:x.mime,thumb:x.thumb||""}));if(!text)um.q="Look at what I attached. Describe it and help me with it.";
+    partsOf.set(um,atts.map(x=>x.text!=null?{text:"[File: "+x.name+"]\n"+x.text}:{inlineData:{mimeType:x.mime,data:x.data}}));}
+  conv.msgs.push(um);conv.ts=Date.now();const a={r:"a",t:"",cards:null};conv.msgs.push(a);saveC();setThinking(true);emit();
   const ctl=new AbortController();Siri.abort=()=>ctl.abort();
   let raf=0;const ui=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;emit();});};
   try{
-    const loc=await local(text);
+    const loc=atts.length?null:await local(text);
     if(loc){a.t=loc.text;if(loc.card)a.cards=[loc.card];}
     else{
       try{await gemStream(conv,a,ui,ctl.signal);}
@@ -167,6 +174,81 @@ async function ask(conv,text){
   Siri.abort=null;saveC();setThinking(false);emit();
   if(S.siriSpeak&&a.t)Siri.speak(a.t);
 }
+/* ---------- attachments: photos, PDFs, text files, and a screenshot of the screen ---------- */
+Siri.pending=[];
+const MAX_TOTAL=14*1024*1024,TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|js|mjs|ts|tsx|jsx|py|html?|css|xml|ya?ml|toml|ini|log|sh|c|h|cpp|java|go|rs|rb|php|sql|swift|kt)$/i;
+const b64Of=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});
+const note=(title,body)=>{try{OS.notify({title,body,icon:"siri",sound:false,timeout:4500});}catch(e){}};
+async function fromBitmap(bmp,name,rawBlob){
+  const cv=document.createElement("canvas"),sc=Math.min(1,2048/Math.max(bmp.width,bmp.height));
+  const tc=document.createElement("canvas"),ts=Math.min(1,128/Math.max(bmp.width,bmp.height));
+  tc.width=Math.max(1,Math.round(bmp.width*ts));tc.height=Math.max(1,Math.round(bmp.height*ts));tc.getContext("2d").drawImage(bmp,0,0,tc.width,tc.height);
+  const thumb=tc.toDataURL("image/jpeg",.7);
+  if(rawBlob&&rawBlob.size<=1.2*1024*1024&&/^image\/(png|jpeg|webp)$/.test(rawBlob.type))return{name,mime:rawBlob.type,data:await b64Of(rawBlob),thumb,size:rawBlob.size};
+  cv.width=Math.max(1,Math.round(bmp.width*sc));cv.height=Math.max(1,Math.round(bmp.height*sc));cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+  const d=cv.toDataURL("image/jpeg",.85).split(",")[1];
+  return{name,mime:"image/jpeg",data:d,thumb,size:Math.round(d.length*.75)};
+}
+Siri.attach=async function(files){
+  files=[...(files||[])];let added=0;
+  for(const f of files){
+    try{
+      const used=Siri.pending.reduce((n,x)=>n+(x.size||0),0);
+      if(used+f.size>MAX_TOTAL&&!/^image\//.test(f.type)){note("Attachment too large","Keep attachments under about 14 MB in total.");continue;}
+      let item=null;const mime=f.type||"";
+      if(/^image\//.test(mime)){
+        try{const bmp=await createImageBitmap(f);item=await fromBitmap(bmp,f.name||"Image",f);bmp.close&&bmp.close();}
+        catch(e){if(/^image\/(heic|heif|png|jpeg|webp|gif)$/.test(mime)&&f.size<=MAX_TOTAL)item={name:f.name||"Image",mime,data:await b64Of(f),thumb:"",size:f.size};else throw new Error("can't open this image type");}
+      }else if(mime==="application/pdf"||/\.pdf$/i.test(f.name)){
+        if(f.size>MAX_TOTAL-used){note("Attachment too large",f.name+" is too big.");continue;}
+        item={name:f.name,mime:"application/pdf",data:await b64Of(f),thumb:"",size:f.size};
+      }else if(/^text\//.test(mime)||/json|xml|javascript/.test(mime)||TEXT_EXT.test(f.name||"")){
+        const t=(await f.text()).slice(0,200000);item={name:f.name||"Text",mime:"text/plain",text:t,thumb:"",size:t.length};
+      }else{note("Can't attach "+(f.name||"that file"),"Siri can read photos, PDFs and text or code files.");continue;}
+      if(item){Siri.pending.push(item);added++;}
+    }catch(e){note("Couldn't attach "+(f.name||"file"),String(e.message||e).slice(0,120));}
+  }
+  emit();return added;
+};
+Siri.pick=function(){
+  return new Promise(res=>{
+    const i=document.createElement("input");i.type="file";i.multiple=true;i.style.display="none";
+    i.accept="image/*,application/pdf,text/*,.md,.csv,.json,.js,.ts,.py,.html,.css,.xml,.yml,.yaml,.txt,.log";
+    i.onchange=async()=>{const n=await Siri.attach(i.files);i.remove();res(n);};
+    i.addEventListener("cancel",()=>{i.remove();res(0);});
+    document.body.append(i);i.click();
+  });
+};
+Siri.shareScreen=async function(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){note("Screen sharing isn’t available","This browser or device can’t share its screen (phones usually can’t). Try on a computer.");return 0;}
+  let st;
+  try{
+    st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    const v=document.createElement("video");v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();
+    await new Promise(r=>setTimeout(r,400)); /* let the first real frame arrive */
+    const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)throw new Error("no frame received");
+    const bmp=await createImageBitmap(v);
+    const t=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    const item=await fromBitmap(bmp,"Screen "+t,null);bmp.close&&bmp.close();
+    Siri.pending.push(item);emit();return 1;
+  }catch(e){if(e&&e.name!=="NotAllowedError"&&e.name!=="AbortError")note("Couldn’t share screen",String(e.message||e).slice(0,120));return 0;}
+  finally{try{st&&st.getTracks().forEach(t=>t.stop());}catch(e){}}
+};
+Siri.chips=function(cls){
+  const box=h("div",{class:"sr-chips "+(cls||"")});
+  const draw=()=>{box.innerHTML="";box.style.display=Siri.pending.length?"":"none";
+    Siri.pending.forEach((a,i)=>box.append(h("div",{class:"sr-chip",title:a.name},a.thumb?h("img",{src:a.thumb,alt:"",draggable:"false"}):h("span",{class:"fi"},a.mime==="application/pdf"?"PDF":"TXT"),h("span",{class:"nm"},a.name),h("button",{title:"Remove",onclick:()=>{Siri.pending.splice(i,1);emit();}},"×"))));};
+  draw();Siri.on(()=>{if(box.isConnected)draw();});return box;
+};
+Siri.dropTarget=function(el){
+  el.addEventListener("dragover",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();el.classList.add("dropping");}});
+  el.addEventListener("dragleave",()=>el.classList.remove("dropping"));
+  el.addEventListener("drop",e=>{el.classList.remove("dropping");if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();Siri.attach(e.dataTransfer.files);}});
+};
+Siri.pasteFiles=e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])];if(f.length){e.preventDefault();Siri.attach(f);}};
+const CLIP_SVG='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 7.5l-5.2 5.2a3.2 3.2 0 0 1-4.5-4.5l5.4-5.4a2.1 2.1 0 0 1 3 3L6.9 11.100a1 1 0 0 1-1.500-1.500L10 5"/></svg>';
+const SCR_SVG='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.5" width="12.400" height="8.500" rx="1.600"/><path d="M5.500 13.800h5M8 11v2.800"/></svg>';
+
 /* speech output: Fish Audio through the server (browsers can't call it directly), browser voice as the fallback */
 let fishAudio=null,fishServerKey=null;
 Siri.stopSpeaking=()=>{try{if(fishAudio){fishAudio.pause();fishAudio=null;}}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}};
@@ -216,7 +298,8 @@ function card(c){
 Siri.card=card;
 function msgEls(conv,compact){
   const out=[];conv.msgs.forEach((m,i)=>{
-    if(m.r==="u")out.push(h("div",{class:"sr-u"},m.t));
+    if(m.r==="u"){const at=(m.atts||[]).map(x=>x.thumb?h("img",{class:"sr-ua",src:x.thumb,alt:x.name,title:x.name,draggable:"false"}):h("div",{class:"sr-uf"},x.name));
+      out.push(h("div",{class:"sr-u"+(at.length?" has-att":"")},...at,m.t?h("span",null,m.t):null));}
     else{const last=i===conv.msgs.length-1&&Siri.thinking;
       if(m.t||last)out.push(h("div",{class:"sr-a"+(last&&!m.t?" dots":""),html:m.t?md(m.t):"<span class='dot'></span><span class='dot'></span><span class='dot'></span>"}));
       (m.cards||[]).forEach(c=>out.push(card(c)));}
@@ -241,13 +324,15 @@ WM.register({id:"siri",name:"Siri",w:940,h:640,toolbar:true,bare:true,
   w.custom.append(h("div",{class:"sr-tools"},filt,comp),h("div",{class:"sr-spacer"},q));w.custom.style.gap="0";
   const side=h("div",{class:"set-side sr-side"},list);
   const msgs=h("div",{class:"sr-msgs"}),glyph=h("div",{class:"sr-glyph",html:'<img src="assets/icons/siri.png" alt="" draggable="false">'}),hello=h("div",{class:"sr-hello"});
-  const inp=h("input",{class:"sr-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter")send();}});
+  const inp=h("input",{class:"sr-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter")send();},onpaste:Siri.pasteFiles});
   const plus=h("button",{class:"sr-round",title:"More",html:OS.glyph?'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>':"+",onclick:e=>OS.showMenu(e.currentTarget,[{label:"New Conversation",fn:()=>w.newC()},{label:"Delete Conversation",fn:()=>w.delC()},"-",{label:"Apple Intelligence Settings…",fn:()=>WM.open("settings",{pane:"siri"})}])});
+  const clip=h("button",{class:"sr-round",title:"Add photo or file",html:CLIP_SVG,onclick:()=>Siri.pick()});
+  const scr=h("button",{class:"sr-round",title:"Share screen",html:SCR_SVG,onclick:()=>Siri.shareScreen()});
   const mic=h("button",{class:"sr-round",title:"Dictate",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 8a5 5 0 0 0 10 0M8 13v2"/></svg>',onclick:()=>{Siri.listen((t,fin)=>{inp.value=t;if(fin)send();});}});
   const stop=h("button",{class:"sr-round stop",title:"Stop",html:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>',onclick:()=>Siri.stop()});
-  const bar=h("div",{class:"sr-bar"},plus,h("div",{class:"sr-cap"},inp),mic,stop);
+  const bar=h("div",{class:"sr-bar"},plus,clip,scr,h("div",{class:"sr-cap"},inp),mic,stop);
   const glow=h("div",{class:"ai-glow"});w.el.append(glow);
-  const main=h("div",{class:"sr-main"},msgs,glyph,hello,bar);
+  const main=h("div",{class:"sr-main"},msgs,glyph,hello,Siri.chips(),bar);Siri.dropTarget(main);
   w.body.append(side,main);
   const cur=()=>convs.find(c=>c.id===sel);
   function bucket(ts){const d=new Date(ts),n=new Date();const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const diff=(day(n)-day(d))/864e5;return diff<=0?"Today":diff<=1?"Yesterday":diff<=7?"Previous 7 Days":"Older";}
@@ -266,7 +351,7 @@ WM.register({id:"siri",name:"Siri",w:940,h:640,toolbar:true,bare:true,
     const th=Siri.thinking;bar.classList.toggle("busy",th);glow.classList.toggle("on",th);w.el.classList.toggle("thinking",th);
     msgs.scrollTop=msgs.scrollHeight;
   }
-  function send(){const t=inp.value.trim();if(!t)return;let c=cur();if(!c||(c.msgs.length&&false)){c=newConv();sel=c.id;}inp.value="";ask(c,t);}
+  function send(){const t=inp.value.trim();if(!t&&!Siri.pending.length)return;let c=cur();if(!c||(c.msgs.length&&false)){c=newConv();sel=c.id;}inp.value="";ask(c,t);}
   w.newC=()=>{const c=newConv();sel=c.id;Siri.cur=sel;draw();inp.focus();};
   w.delC=()=>{if(!sel)return;convs=convs.filter(c=>c.id!==sel);saveC();sel=null;draw();};
   w.toggleSide=()=>side.classList.toggle("hide");
@@ -281,18 +366,21 @@ let panelConv=null;
 function panel(){
   let p=$("#siri-panel");if(p)return p;
   const msgs=h("div",{class:"sp-msgs"});
-  const inp=h("input",{class:"sp-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter"&&inp.value.trim()){const t=inp.value;inp.value="";Siri.panelAsk(t);}}});
+  const inp=h("input",{class:"sp-in",placeholder:"Ask Siri",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter"&&(inp.value.trim()||Siri.pending.length)){const t=inp.value;inp.value="";Siri.panelAsk(t);}},onpaste:Siri.pasteFiles});
   const spk=h("button",{class:"sp-b",title:"Speak responses",html:OS.glyph("spkL",18),onclick:()=>{S.siriSpeak=!S.siriSpeak;OS.saveSettings();spk.classList.toggle("on",!!S.siriSpeak);if(!S.siriSpeak)Siri.stopSpeaking();}});
   const keyBtn=h("button",{class:"sp-b",title:"Fish Audio key",html:'🔑',onclick:()=>{
     const cur=Store.get("fishAudioKey","")||"";
     const k=prompt("Paste your Fish Audio API key (blank to clear):", cur);
     if(k!==null){Store.set("fishAudioKey", k.trim()); alert(k.trim()?"Fish key saved!":"Fish key cleared");}
   }});
+  const typeUp=n=>{if(n&&p){p.classList.add("typing");setTimeout(()=>inp.focus(),30);}};
+  const clip=h("button",{class:"sp-b",title:"Add photo or file",html:CLIP_SVG,onclick:()=>Siri.pick().then(typeUp)});
+  const scr=h("button",{class:"sp-b",title:"Share screen",html:SCR_SVG,onclick:()=>Siri.shareScreen().then(typeUp)});
   const kb=h("button",{class:"sp-b",title:"Type to Siri",html:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 10h.01M9.500 10h.01M13 10h.01M16.500 10h.01M7 14h10"/></svg>',onclick:()=>{p.classList.toggle("typing");if(p.classList.contains("typing"))setTimeout(()=>inp.focus(),30);}});
   const mic=h("button",{class:"sp-orb",title:"Listen",onclick:()=>{Siri.listen((t,fin)=>{if(fin)Siri.panelAsk(t);});}});
   const close=h("button",{class:"sp-b x",title:"Close",html:'<svg viewBox="0 0 16 16" width="12" height="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>',onclick:()=>Siri.closePanel()});
   const exp=h("button",{class:"sp-b exp",title:"Open in Siri",html:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 2.500h4v4M13.500 2.500L9 7M6.500 13.500h-4v-4M2.500 13.500L7 9"/></svg>',onclick:()=>{const id=panelConv&&panelConv.id;Siri.closePanel();WM.open("siri",{conv:id});}});
-  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,h("div",{class:"sp-typing"},inp),h("div",{class:"sp-bot"},spk,keyBtn,mic,kb),h("div",{class:"ai-glow"}));
+  p=h("div",{id:"siri-panel",class:"glass"},close,exp,msgs,Siri.chips("sp"),h("div",{class:"sp-typing"},inp),h("div",{class:"sp-bot"},spk,clip,keyBtn,mic,scr,kb),h("div",{class:"ai-glow"}));Siri.dropTarget(p);
   spk.classList.toggle("on",!!S.siriSpeak);
   document.body.append(p);
   Siri.on(()=>{if(!p.isConnected)return;msgs.innerHTML="";if(panelConv){const c=convs.find(x=>x.id===panelConv.id);if(c){const els=msgEls(c,true);msgs.append(...els.slice(-6));}}p.classList.toggle("thinking",Siri.thinking);msgs.scrollTop=msgs.scrollHeight;});
@@ -300,7 +388,7 @@ function panel(){
 }
 Siri.openPanel=function(){const p=panel();p.classList.add("on");Glass.syncAll();orb();return p;};
 Siri.closePanel=function(){const p=$("#siri-panel");if(p)p.classList.remove("on","typing");orb();};
-Siri.panelAsk=function(text){const p=Siri.openPanel();panelConv=newConv();emit();ask(panelConv,text);};
+Siri.panelAsk=function(text){const p=Siri.openPanel();if(!text&&!Siri.pending.length)return;panelConv=newConv();emit();ask(panelConv,text);};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")Siri.closePanel();},true);
 document.addEventListener("DOMContentLoaded",()=>{if(!$("#siri-orb"))document.body.append(h("div",{id:"siri-orb"}));});
 if(document.readyState!=="loading"&&!$("#siri-orb"))document.body.append(h("div",{id:"siri-orb"}));
