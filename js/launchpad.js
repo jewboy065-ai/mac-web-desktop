@@ -214,11 +214,11 @@ function openFolder(kind){kind=kind||"@utilities";
   lp.append(fo);Glass&&Glass.syncAll&&Glass.syncAll();
 }
 function closeFolder(){const f=LP()&&LP().querySelector(".lp-folder");if(f)f.remove();folderOpen=false;}
-function closeLP(){const lp=LP();if(!lp)return;lp.classList.remove("on");document.documentElement.classList.remove("lp-open");const wins=document.getElementById("windows");if(wins)wins.style.visibility="";closeFolder();}
+function closeLP(){const lp=LP();if(!lp)return;lp.classList.remove("on");document.documentElement.classList.remove("lp-open");closeFolder();}
 OS.launchpad=function(show){
   const lp=LP();
   if(show===false||(show===undefined&&lp.classList.contains("on"))){closeLP();return;}
-  query="";page=0;folderOpen=false;render();lp.classList.add("on");document.documentElement.classList.add("lp-open");const wins=document.getElementById("windows");if(wins)wins.style.visibility="hidden";
+  query="";page=0;folderOpen=false;render();lp.classList.add("on");document.documentElement.classList.add("lp-open");
   lp.onclick=e=>{if(folderOpen){closeFolder();return;}closeLP();};
   Glass&&Glass.syncAll&&Glass.syncAll();
 };
