@@ -559,8 +559,6 @@ function init(){
     if(settings.lockHash)OS.lock();   /* a password is set: start locked */
     if(q.get("open"))q.get("open").split(",").forEach(a=>WM.open(a));
     else if(!q.has("clean")){
-      const sf=WM.open("safari");   /* default: Safari on macosicons.com (through the proxy when the server is running) */
-      if(sf){const W=Math.min(980,innerWidth-400),H=Math.min(640,innerHeight-26-90-24);Object.assign(sf.el.style,{left:Math.max(380,innerWidth-W-24)+"px",top:"44px",width:W+"px",height:H+"px"});Glass.syncAll();}
       setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Use the slider (bottom right) to tune Liquid Glass.",icon:"finder",sound:false,timeout:5000}),500);
     }
     else setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Use the slider (bottom right) to tune Liquid Glass.",icon:"finder",sound:false,timeout:7000}),500);

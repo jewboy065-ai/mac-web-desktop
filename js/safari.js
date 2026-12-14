@@ -38,17 +38,22 @@ function normalize(input,proxied){
 
 const STAR='<path d="M8 1.8l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4 4.1 13.6 5 9.3 1.8 6.3l4.3-.5z"/>';
 function ic(d,s){return '<svg viewBox="0 0 16 16" width="'+(s||16)+'" height="'+(s||16)+'" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';}
+const SPARK='<path d="M6.2 1.8l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L1.7 6.3l3.3-1.2z"/><path d="M12 8.6l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>';
+const PUZ='<path d="M6 2.5h4v2.2a1.3 1.3 0 1 1 0 2.6V9.5H6.6a1.3 1.3 0 1 0-2.6 0H2.5v-4H4.7"/><path d="M2.5 9.5v4h7"/>';
+const BELL='<path d="M8 2.2a3.7 3.7 0 0 0-3.7 3.7c0 3-1.3 4-1.3 4h10s-1.3-1-1.3-4A3.7 3.7 0 0 0 8 2.2z"/><path d="M6.6 12.4a1.5 1.5 0 0 0 2.8 0"/>';
+const LOCK='<rect x="3.2" y="7" width="9.6" height="6.8" rx="1.8"/><path d="M5.3 7V5.4a2.7 2.7 0 0 1 5.4 0V7"/>';
+const sq=(c,d,sz)=>'<span class="sf-sq" style="background:'+c+'">'+ic(d,sz||15)+'</span>';
 WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount(w,opts){
   let tabs=[],active=null;window.__sfTid=window.__sfTid||0;
   const back=h("button",{class:"ib",html:Icons.sym("back",16,1.8),title:"Back",onclick:()=>nav("back")}),fwd=h("button",{class:"ib",html:Icons.sym("fwd",16,1.8),title:"Forward",onclick:()=>nav("fwd")});
   const sbBtn=h("button",{class:"ib sf-sb",title:"Show Sidebar",html:Icons.sym("sidebar",17,1.5)+ic('<path d="M4 6l4 4 4-4"/>',9),onclick:()=>{side.classList.toggle("on");}});
   const navPill=h("div",{class:"sf-pill sf-navp"},back,fwd);
   const url=h("input",{class:"sf-url",placeholder:"Search or enter website name",spellcheck:"false",autocomplete:"off",style:"background:transparent"});
-  const fav=h("span",{class:"sf-favi"},"");
+  const fav=h("span",{class:"sf-favi"},""),lock=h("span",{class:"sf-lock",html:ic(LOCK,12)});
   const status=h("button",{class:"ib",title:"Proxy status",html:'<span class="sf-dot"></span>',onclick:()=>{pop.classList.toggle("on");buildPop();}});
   const reload=h("button",{class:"ib",html:Icons.sym("reload",14,1.7),title:"Reload",onclick:()=>nav("reload")});
   const menuBtn=h("button",{class:"ib sf-menu-btn",title:"Page Menu",html:ic('<path d="M3 4.5h10M3 8h10M3 11.5h10"/>',15),onclick:e=>{e.stopPropagation();openMenu("page");}});
-  const urlPill=h("div",{class:"sf-pill glass sf-addr"},fav,url,status,reload,menuBtn);
+  const urlPill=h("div",{class:"sf-pill glass sf-addr"},lock,url,status,reload,menuBtn);
   const shareBtn=h("button",{class:"ib sf-ext",html:Icons.sym("share",16,1.6),title:"Share / Open in a real browser tab",onclick:()=>openReal()});
   const newTab=h("button",{class:"ib",html:Icons.sym("plus",17,1.8),title:"New Tab",onclick:()=>addTab()});
   const ovBtn=h("button",{class:"ib",html:ic('<rect x="2.5" y="4.5" width="9" height="9" rx="2"/><path d="M5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v7"/>',16),title:"Show Tab Overview",onclick:e=>{e.stopPropagation();openMenu("tabs");}});
@@ -59,7 +64,7 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
   const view=h("div",{class:"sf-view"});
   const note=h("div",{class:"sf-note glass"});
   const gnote=h("div",{class:"sf-note sf-gnote glass",style:"display:none;bottom:auto;top:12px"});
-  const side=h("div",{class:"sf-side"},h("b",{style:"font-size:12px;opacity:.6"},"Favorites"),FAVS.map(f=>h("div",{class:"sf-mi",onclick:()=>go(T(),f[1])},f[0])));
+  const side=h("div",{class:"sf-side"},h("b",null,"Tab Groups"),h("div",{class:"sf-mi"},h("span",{html:ic('<rect x="2.5" y="4" width="11" height="8.5" rx="2"/>',14)}),"Start Page"),h("b",null,"Favorites"),FAVS.map(f=>h("div",{class:"sf-mi sf-fv",onclick:()=>go(T(),f[1])},h("i",{style:"background:"+f[3]},f[2]),f[0])),h("b",null,"Reading List"),h("div",{class:"sf-mi",style:"opacity:.6"},"No items"));
   const frame=h("div",{class:"sf-frame glass"},side,view,note,gnote);
   const pop=h("div",{class:"sf-pop glass"});
   const menu=h("div",{class:"sf-menu glass"});
@@ -77,11 +82,13 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
     }else{
       const zl=h("span",null,"Zoom "+zoom+"%");
       const zb=(t,d)=>h("button",{class:"sf-zb",onclick:e=>{e.stopPropagation();zoom=Math.max(50,Math.min(200,zoom+d));zl.textContent="Zoom "+zoom+"%";applyZoom();}},t);
+      const feat=(c,d,t,sub,f)=>h("div",{class:"sf-feat",onclick:done(f)},h("span",{html:sq(c,d,18)}),h("div",null,h("b",null,t),h("small",null,sub)));
       menu.append(
-        item("Hide Distracting Items…",()=>OS.notify({title:"Hide Distracting Items",body:"No distracting items found on this page.",icon:"safari",sound:false})),
-        item("Describe Extension…",()=>describeDialog()),
-        item("Notify Me…",()=>notifyDialog()),
+        feat("linear-gradient(135deg,#a78bfa,#6d5ae6)",SPARK,"AI Tabs","Group and summarize your open tabs",()=>aiTabs()),
+        feat("linear-gradient(135deg,#4aa3ff,#2f6bff)",PUZ,"Extension Builder","Describe an extension and Safari makes it",()=>describeDialog()),
+        feat("linear-gradient(135deg,#3ed6b0,#22b58f)",BELL,"Notify Me","Hear when this page changes",()=>notifyDialog()),
         h("div",{class:"sf-sep"}),
+        item("Hide Distracting Items…",()=>OS.notify({title:"Hide Distracting Items",body:"No distracting items found on this page.",icon:"safari",sound:false})),
         h("div",{class:"sf-mi"},zl,h("span",{class:"sf-zc"},zb("−",-10),zb("+",10))),
         item("Find on Page…",()=>{const t=T(),q=prompt("Find on Page");if(!q)return;let ok=false;try{ok=t.iframe.contentWindow.find(q);}catch(e){}if(!ok)OS.notify({title:"Find on Page",body:"Nothing found, or this page can't be searched.",icon:"safari",sound:false});}),
         item("Website Settings…",()=>{const t=T();OS.notify({title:"Website Settings",body:t&&t.url?hostOf(t.url):"No website open",icon:"safari",sound:false});})
@@ -93,21 +100,29 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
   document.addEventListener("pointerdown",outside);
   function dialog(icon,title,text,body,onDone,doneLabel){
     const ov=h("div",{class:"sf-ov",onpointerdown:e=>{if(e.target===ov)ov.remove();}});
-    const dlg=h("div",{class:"sf-dlg"},h("div",{class:"sf-dic",html:icon}),h("h3",null,title),text?h("p",null,text):null,body,
+    const dlg=h("div",{class:"sf-dlg"},icon?h("div",{class:"sf-dic",html:icon}):null,h("h3",null,title),text?h("p",null,text):null,body,
       h("div",{class:"sf-dbtn"},h("button",{class:"sf-b",onclick:()=>ov.remove()},"Cancel"),h("button",{class:"sf-b sf-blue",onclick:()=>{onDone();ov.remove();}},doneLabel||"Done")));
     ov.append(dlg);w.body.append(ov);const i=dlg.querySelector("input");if(i)setTimeout(()=>i.focus(),30);return ov;
   }
   function notifyDialog(){
     const t=T(),inp=h("input",{class:"sf-fld",placeholder:"What should Safari look for?",spellcheck:"false"});
-    dialog(ic('<path d="M8 2.2a3.7 3.7 0 0 0-3.7 3.7c0 3-1.3 4-1.3 4h10s-1.3-1-1.3-4A3.7 3.7 0 0 0 8 2.2z"/><path d="M6.6 12.4a1.5 1.5 0 0 0 2.8 0"/>',44),"Notify Me","Safari can let you know when a website updates content you're interested in.",
+    dialog(sq("linear-gradient(135deg,#3ed6b0,#22b58f)",BELL,26),"Notify Me","Safari can let you know when a website updates content you're interested in.",
       h("div",{class:"sf-form"},inp,h("div",{class:"sf-row"},h("span",null,"Check daily at 10:00 AM"))),
-      ()=>{try{const k="mw.safari.notify";const l=JSON.parse(localStorage.getItem(k)||"[]");l.push({url:t&&t.url||"",host:t&&t.url?hostOf(t.url):"",look:inp.value.trim(),time:"10:00",created:Date.now()});localStorage.setItem(k,JSON.stringify(l));}catch(e){}});
+      ()=>{try{const k="mw.safari.notify";const l=JSON.parse(localStorage.getItem(k)||"[]");l.push({url:t&&t.url||"",host:t&&t.url?hostOf(t.url):"",look:inp.value.trim(),time:"10:00",created:Date.now()});localStorage.setItem(k,JSON.stringify(l));}catch(e){}OS.notify({title:"Notify Me",body:"Safari will check "+(t&&t.url?hostOf(t.url):"this page")+" daily.",icon:"safari",sound:false});},"Turn On");
   }
+  const CATS=[["Boost Productivity","Streamline your tasks, reduce repetition, and stay organized.","#2f7bff",'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6L5 5M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4"/>'],["Improve Focus","Cut distractions and keep your attention on what matters.","#ff9f0a",'<circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/>'],["Get Creative","Express yourself with fun and fresh ideas as you browse.","#30d158",'<path d="M8 2l1.6 3.4 3.6.5-2.6 2.6.6 3.6L8 10.3 4.8 12.1l.6-3.6L2.8 5.9l3.6-.5z"/>'],["Design & Develop","Inspect, tweak, and debug the pages you visit.","#7a5cff",'<path d="M3 13l8-8M10 3l3 3-1.5 1.5-3-3z"/>']];
   function describeDialog(){
-    let sel="Boost Productivity";const cats=["Boost Productivity","Improve Focus","Get Creative","Develop & Design"];
-    const rows=cats.map(c=>h("div",{class:"sf-cat"+(c===sel?" on":""),onclick:()=>{sel=c;rows.forEach(r=>r.classList.toggle("on",r.dataset.c===c));}},c));rows.forEach((r,i)=>r.dataset.c=cats[i]);
-    const inp=h("input",{class:"sf-fld",placeholder:"Describe the extension you're looking for",spellcheck:"false"});
-    dialog(ic('<path d="M6 2.5h4v2.2a1.3 1.3 0 1 1 0 2.6V9.5H6.6a1.3 1.3 0 1 0-2.6 0H2.5v-4H4.7"/><path d="M2.5 9.5v4h7"/>',44),"Describe Extension","Pick a category and tell Safari what you want an extension to do.",h("div",{class:"sf-form"},h("div",{class:"sf-cats"},rows),inp),()=>{});
+    let sel=0;const rows=CATS.map((c,i)=>h("div",{class:"sf-cat2"+(i===0?" on":""),onclick:()=>{sel=i;rows.forEach((r,j)=>r.classList.toggle("on",j===sel));inp.focus();}},h("span",{html:sq(c[2],c[3],16)}),h("div",null,h("b",null,c[0]),h("small",null,c[1])),h("i",{class:"chev",html:ic('<path d="M6 3l5 5-5 5"/>',11)})));
+    const inp=h("textarea",{class:"sf-fld sf-ta",placeholder:"Save and track cooking recipes from around the web. Click the toolbar button to see all your saved recipes and add notes to each.",spellcheck:"false"});
+    const ov=dialog("","Describe an Extension","Create an extension to customize or add to any webpage you visit.",h("div",{class:"sf-form"},h("div",{class:"sf-cats"},rows),inp),()=>{
+      const txt=inp.value.trim()||CATS[sel][0];try{const k="mw.safari.ext";const l=JSON.parse(localStorage.getItem(k)||"[]");l.push({name:txt.slice(0,48),cat:CATS[sel][0],created:Date.now()});localStorage.setItem(k,JSON.stringify(l));}catch(e){}
+      OS.notify({title:"Extension created",body:"“"+txt.slice(0,60)+"” was saved. (Extensions are stored, but can't change pages inside this web desktop yet.)",icon:"safari",sound:false,timeout:5000});},"Next");
+    ov.classList.add("sf-ext");
+  }
+  function aiTabs(){
+    const groups={};tabs.forEach(t=>{const k=t.url?hostOf(t.url):"Start Page";(groups[k]=groups[k]||[]).push(t);});
+    const body=h("div",{class:"sf-form sf-ai"},Object.keys(groups).map(k=>h("div",{class:"sf-aig"},h("b",null,k),groups[k].map(t=>h("div",{class:"sf-air",onclick:()=>{active=t.id;renderTabs();showTab();document.querySelector(".sf-ov")&&document.querySelector(".sf-ov").remove();}},t.title||"Start Page")))));
+    dialog(sq("linear-gradient(135deg,#a78bfa,#6d5ae6)",SPARK,26),"AI Tabs",tabs.length+" open tab"+(tabs.length===1?"":"s")+", grouped by website.",body,()=>{},"Done");
   }
   function setFav(t){const hst=t&&t.url?hostOf(t.url):"";fav.textContent=hst?hst[0].toUpperCase():"";fav.style.background=hst?(FAVS.find(f=>hostOf(f[1])===hst)||[0,0,0,"hsl("+([...hst].reduce((a,c)=>a+c.charCodeAt(0),0)%360)+",60%,55%)"])[3]:"rgba(0,0,0,.15)";fav.style.display=hst?"grid":"none";}
   w.body.style.flexDirection="column";w.body.style.position="relative";
@@ -218,11 +233,19 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
     const t=T();
     tabs.forEach(x=>{if(x.iframe)x.iframe.style.display=x===t?"block":"none";});
     let st=$(".start",view);
-    if(!t.url){if(!st){st=h("div",{class:"start sf-start"},h("h2",null,"Favorites"),h("div",{class:"sf-fav"},FAVS.map(f=>h("a",{onclick:()=>go(T(),f[1])},h("i",{style:"background:linear-gradient(135deg,"+f[3]+","+f[3]+"cc)"},f[2]),f[0]))),
-      h("p",{class:"muted sf-hint",style:"margin-top:28px;max-width:520px;line-height:1.5"}));view.append(st);}}
+    if(!t.url){if(!st){
+      const tiles=h("div",{class:"sf-fav"},FAVS.map(f=>h("a",{onclick:()=>go(T(),f[1])},h("i",{style:"background:linear-gradient(160deg,"+f[3]+","+f[3]+"bb)"},f[2]),f[0])));
+      const search=h("div",{class:"sf-ssearch"},h("span",{html:ic('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',14)}),h("input",{placeholder:"Search or enter website name",spellcheck:"false",onkeydown:e=>{if(e.key==="Enter")go(T(),e.target.value);}}));
+      const card=(t1,body)=>h("div",{class:"sf-card"},h("h4",null,t1),body);
+      const cards=h("div",{class:"sf-cards"},
+        card("Privacy Report",h("div",{class:"sf-priv"},h("span",{html:ic('<path d="M8 1.8l5 1.8v4c0 3-2 5.2-5 6.6C5 12.800 3 10.600 3 7.600v-4z"/>',26)}),h("div",null,h("b",null,"23 trackers"),h("small",null,"prevented from profiling you in the last seven days")))),
+        card("Reading List",h("div",{class:"sf-rl"},[["Liquid Glass design deep dive","developer.apple.com"],["What's new in macOS","apple.com"]].map(r=>h("div",{class:"sf-rli"},h("b",null,r[0]),h("small",null,r[1]))))),
+        card("AI Tabs",h("div",{class:"sf-aic",onclick:()=>aiTabs()},h("span",{html:sq("linear-gradient(135deg,#a78bfa,#6d5ae6)",SPARK,18)}),h("div",null,h("b",null,"Group my tabs"),h("small",null,"Sort open tabs by topic"))))
+      );
+      st=h("div",{class:"start sf-start"},h("div",{class:"sf-sw"},search,h("h2",null,"Favorites"),tiles,cards,h("p",{class:"muted sf-hint",style:"margin-top:22px;max-width:520px;line-height:1.5"})));view.append(st);}}
     else if(st)st.remove();
     const hint=$(".sf-hint",view);if(hint)hint.textContent=proxied()?"Pages load through the Scramjet proxy running on your server, so sites that block iframes still work.":(P.state.checked?"Direct mode: pages load in a plain iframe. Sites that forbid embedding (Google, YouTube, GitHub…) will show blank — connect the proxy server for those.":"Checking for a proxy server…");
-    url.value=document.activeElement===url?(t.url||""):(t.url?hostOf(t.url):"");setFav(t);applyZoom();
+    url.value=document.activeElement===url?(t.url||""):(t.url?hostOf(t.url):"");setFav(t);lock.style.display=t.url&&/^https:/.test(t.url)?"inline-flex":"none";applyZoom();
     back.disabled=!(t.hi>0);fwd.disabled=!(t.hi<t.history.length-1);
     updateNote();updateGnote();
   }
