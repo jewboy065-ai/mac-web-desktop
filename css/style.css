@@ -1698,3 +1698,13 @@ html.dark .sf-side{background:rgba(40,40,44,.7)}
 .set-ver .vi{width:7px;height:7px;border-radius:50%;background:#8e8e93}
 .set-ver.srv{background:rgba(48,209,88,.16);color:#1f9d46}.set-ver.srv .vi{background:#30d158}
 .set-ver.sta{background:rgba(255,159,10,.16);color:#b86e00}.set-ver.sta .vi{background:#ff9f0a}
+
+/* Siri orb: fluid blobs in a glass sphere (replaces the flat colour wheel) */
+#siri-orb,.sp-orb{border-radius:50%;overflow:hidden;isolation:isolate;filter:none;background:#07070f;box-shadow:0 0 26px 6px rgba(120,110,255,.45),inset 0 0 8px rgba(255,255,255,.35)}
+#siri-orb::before,.sp-orb::before{content:"";position:absolute;inset:-30%;z-index:-1;border-radius:50%;
+  background:radial-gradient(circle at 30% 35%,#3de0ff 0 22%,transparent 46%),radial-gradient(circle at 70% 30%,#8b5cff 0 24%,transparent 48%),radial-gradient(circle at 68% 72%,#ff4f9a 0 24%,transparent 50%),radial-gradient(circle at 32% 72%,#2f7bff 0 22%,transparent 48%),radial-gradient(circle at 50% 92%,#ff9a3c 0 14%,transparent 40%);
+  filter:blur(5px);animation:orbswirl 5s linear infinite;opacity:.95}
+#siri-orb::after,.sp-orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.7) 0,rgba(255,255,255,.18) 30%,transparent 55%),radial-gradient(circle at 35% 22%,rgba(255,255,255,.55),transparent 28%);mix-blend-mode:screen}
+#siri-orb.on{animation:none}
+#siri-orb.on::before{animation-duration:2.2s}
+@keyframes orbswirl{to{transform:rotate(360deg)}}
