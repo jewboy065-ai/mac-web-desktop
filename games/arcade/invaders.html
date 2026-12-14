@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0d0f1a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none}canvas{background:#10142a;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.5);max-height:96vh;max-width:96vw}.hud{position:absolute;top:10px;left:14px;opacity:.85}.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:rgba(5,6,15,.6);text-align:center;font-size:20px}.msg small{opacity:.7;font-size:13px}</style><div class=hud id=h></div><canvas id=c width=600 height=600></canvas><div class=msg id=m>Space Invaders<small>← → move · Space shoot<br>Press Space to start</small></div><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),m=document.getElementById('m'),hud=document.getElementById('h');
+let px,en,dx,sh,eb,score,lives,run=false,keys={},cd=0,tick=0;
+function start(){px=280;en=[];for(let r=0;r<5;r++)for(let i=0;i<10;i++)en.push({x:60+i*46,y:60+r*38,r});dx=1;sh=[];eb=[];score=0;lives=3;run=true;m.style.display='none';}
+function end(t){run=false;m.style.display='flex';m.innerHTML=t+' · '+score+'<small>Space to play again</small>';}
+addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==' '){e.preventDefault();if(!run)start();}});addEventListener('keyup',e=>keys[e.key]=0);
+function loop(){x.fillStyle='#10142a';x.fillRect(0,0,600,600);
+if(run){tick++;if(keys.ArrowLeft)px=Math.max(0,px-5);if(keys.ArrowRight)px=Math.min(560,px+5);if(keys[' ']&&cd<=0){sh.push({x:px+20,y:540});cd=22;}cd--;
+let edge=false;const sp=.4+(50-en.length)*.03;en.forEach(e=>{e.x+=dx*sp;if(e.x<10||e.x>570)edge=true;});if(edge){dx=-dx;en.forEach(e=>e.y+=14);}
+if(tick%45==0&&en.length){const s=en[Math.random()*en.length|0];eb.push({x:s.x+15,y:s.y+20});}
+sh.forEach(s=>s.y-=9);eb.forEach(b=>b.y+=4+score/400);
+sh.forEach(s=>{const i=en.findIndex(e=>s.x>e.x&&s.x<e.x+30&&s.y>e.y&&s.y<e.y+22);if(i>=0){en.splice(i,1);s.y=-99;score+=10;}});sh=sh.filter(s=>s.y>0);
+eb.forEach(b=>{if(b.y>545&&b.y<570&&b.x>px&&b.x<px+40){b.y=999;lives--;}});eb=eb.filter(b=>b.y<600);
+if(lives<=0||en.some(e=>e.y>520))end('Game over');else if(!en.length)end('You win!');
+hud.textContent='Score '+score+'  ·  Lives '+lives;}
+en&&en.forEach(e=>{x.fillStyle=['#ff5f6d','#ff9a3c','#ffd84f','#47e1a8','#4fd8ff'][e.r];x.beginPath();x.roundRect(e.x,e.y,30,22,6);x.fill();});
+x.fillStyle='#fff';sh&&sh.forEach(s=>x.fillRect(s.x-1,s.y,3,12));x.fillStyle='#ffd84f';eb&&eb.forEach(b=>x.fillRect(b.x-2,b.y,4,12));
+x.fillStyle='#47e1a8';x.beginPath();x.roundRect(px||280,548,40,16,5);x.fill();requestAnimationFrame(loop);}loop();
+</script>

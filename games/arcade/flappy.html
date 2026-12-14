@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0d0f1a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none}canvas{background:#10142a;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.5);max-height:96vh;max-width:96vw}.hud{position:absolute;top:10px;left:14px;opacity:.85}.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:rgba(5,6,15,.6);text-align:center;font-size:20px}.msg small{opacity:.7;font-size:13px}</style><div class=hud id=h>0</div><canvas id=c width=420 height=600></canvas><div class=msg id=m>Flappy<small>Click, tap or Space to flap</small></div><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),m=document.getElementById('m'),hud=document.getElementById('h');
+let y,v,p,score,run=false,best=+localStorage.flp||0,f=0;
+function start(){y=280;v=0;p=[];score=0;f=0;run=true;m.style.display='none';hud.textContent='0';}
+function flap(){if(!run)start();v=-7.2;}
+addEventListener('keydown',e=>{if(e.key==' '||e.key=='ArrowUp'){e.preventDefault();flap();}});addEventListener('mousedown',flap);addEventListener('touchstart',flap);
+function die(){run=false;best=Math.max(best,score);localStorage.flp=best;m.style.display='flex';m.innerHTML='Game over · '+score+' (best '+best+')<small>Click to play again</small>';}
+function loop(){x.fillStyle='#6ec6ff';x.fillRect(0,0,420,600);x.fillStyle='#8ee07a';x.fillRect(0,560,420,40);
+if(run){f++;v+=.45;y+=v;if(f%90==1)p.push({x:430,g:140+Math.random()*260,s:0});p.forEach(q=>q.x-=2.6);p=p.filter(q=>q.x>-60);
+p.forEach(q=>{if(!q.s&&q.x+52<80){q.s=1;score++;hud.textContent=score;}if(80+14>q.x&&80-14<q.x+52&&(y-14<q.g-70||y+14>q.g+70))die();});if(y>546||y<-20)die();}
+p&&p.forEach(q=>{x.fillStyle='#3fae4a';x.fillRect(q.x,0,52,q.g-70);x.fillRect(q.x,q.g+70,52,600);x.fillStyle='#2f8a3a';x.fillRect(q.x-4,q.g-90,60,20);x.fillRect(q.x-4,q.g+70,60,20);});
+x.fillStyle='#ffd84f';x.beginPath();x.arc(80,y||280,14,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(86,(y||280)-4,5,0,7);x.fill();x.fillStyle='#000';x.beginPath();x.arc(88,(y||280)-4,2,0,7);x.fill();requestAnimationFrame(loop);}loop();
+</script>

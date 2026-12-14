@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0d0f1a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none}canvas{background:#10142a;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.5);max-height:96vh;max-width:96vw}.hud{position:absolute;top:10px;left:14px;opacity:.85}.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:rgba(5,6,15,.6);text-align:center;font-size:20px}.msg small{opacity:.7;font-size:13px}</style><div class=hud id=h>First to 7 · W/S or ↑/↓ · mouse works too</div><canvas id=c width=800 height=450></canvas><div class=msg id=m>Pong<small>Click or Space to start</small></div><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),m=document.getElementById('m');
+let py=175,ay=175,bx,by,vx,vy,ps=0,as=0,run=false,keys={};
+function serve(d){bx=400;by=225;const a=(Math.random()-.5)*.8;vx=Math.cos(a)*6*d;vy=Math.sin(a)*6;}
+function start(){if(run)return;run=true;m.style.display='none';ps=as=0;serve(1);}
+addEventListener('mousedown',start);addEventListener('keydown',e=>{if(e.key==' ')start();keys[e.key]=1;});addEventListener('keyup',e=>keys[e.key]=0);
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();py=(e.clientY-r.top)*450/r.height-50;});
+function loop(){x.fillStyle='#10142a';x.fillRect(0,0,800,450);x.strokeStyle='#2a3060';x.setLineDash([10,10]);x.beginPath();x.moveTo(400,0);x.lineTo(400,450);x.stroke();
+if(run){if(keys.w||keys.ArrowUp)py-=7;if(keys.s||keys.ArrowDown)py+=7;py=Math.max(0,Math.min(350,py));ay+=Math.max(-5,Math.min(5,by-50-ay))*.9;ay=Math.max(0,Math.min(350,ay));
+bx+=vx;by+=vy;if(by<8||by>442)vy=-vy;
+if(vx<0&&bx<30&&bx>14&&by>py&&by<py+100){vx=-vx*1.05;vy+=((by-py)/100-.5)*5;}
+if(vx>0&&bx>770&&bx<786&&by>ay&&by<ay+100){vx=-vx*1.05;vy+=((by-ay)/100-.5)*5;}
+if(bx<0){as++;serve(1);}if(bx>800){ps++;serve(-1);}
+if(ps>=7||as>=7){run=false;m.style.display='flex';m.innerHTML=(ps>=7?'You win!':'CPU wins')+' · '+ps+' – '+as+'<small>Click to play again</small>';}}
+x.fillStyle='#fff';x.font='bold 48px system-ui';x.textAlign='center';x.fillText(ps,300,60);x.fillText(as,500,60);
+x.beginPath();x.roundRect(14,py,12,100,6);x.fill();x.beginPath();x.roundRect(774,ay,12,100,6);x.fill();x.beginPath();x.arc(bx||400,by||225,8,0,7);x.fill();requestAnimationFrame(loop);}loop();
+</script>
