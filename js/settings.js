@@ -83,7 +83,11 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   function drawProf(){profAv.innerHTML="";profAv.append(Account.avatar());const u=Account.user;profSub.textContent=u?(u.email||"Google Account"):"Sign in with Google";profSub.style.color=u?"":"#0a84ff";nameIn.readOnly=!!u;nameIn.value=u?u.name:(S.name||"");}
   setTimeout(drawProf,0);
   const list=h("div",{class:"set-list"});
-  const side=h("div",{class:"set-side"},search,profile,list);
+  const verBadge=h("div",{class:"set-ver",title:"Checking…"},h("span",{class:"vi"}),h("b",null,"…"));
+  (async()=>{let srv=false;try{if(/^https?:$/.test(location.protocol)){const r=await fetch("/api/health",{cache:"no-store"});const j=r.ok&&await r.json();srv=!!(j&&j.ok);}}catch(e){}
+    verBadge.classList.add(srv?"srv":"sta");$("b",verBadge).textContent=srv?"Server":"Static";
+    verBadge.title=srv?"Server version — running with the Node server (Siri, Fish voice and the Safari proxy are available).":"Static version — no server here, so the proxy, Fish voice and the built-in Gemini key are unavailable.";})();
+  const side=h("div",{class:"set-side"},search,profile,verBadge,list);
   const pane=h("div",{class:"set-main"});
   w.body.append(side,pane);
   function buildList(){

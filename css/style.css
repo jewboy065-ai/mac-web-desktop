@@ -1694,3 +1694,7 @@ html.dark .sf-side{background:rgba(40,40,44,.7)}
 .sf-side>b{display:block;font-size:11px;font-weight:600;opacity:.55;margin:10px 8px 4px}
 .sf-side .sf-mi{justify-content:flex-start;gap:9px}.sf-side .sf-mi:hover{background:rgba(120,120,128,.18);color:inherit}
 .sf-fv i{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:9px;color:#fff;font-weight:700}
+.set-ver{display:flex;align-items:center;gap:6px;margin:0 14px 8px;padding:3px 10px 3px 8px;border-radius:999px;font-size:11px;width:max-content;background:rgba(120,120,128,.16);color:var(--fg2)}
+.set-ver .vi{width:7px;height:7px;border-radius:50%;background:#8e8e93}
+.set-ver.srv{background:rgba(48,209,88,.16);color:#1f9d46}.set-ver.srv .vi{background:#30d158}
+.set-ver.sta{background:rgba(255,159,10,.16);color:#b86e00}.set-ver.sta .vi{background:#ff9f0a}
