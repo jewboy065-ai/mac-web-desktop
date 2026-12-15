@@ -162,7 +162,7 @@ const PAGE1=["appstore","safari","mail","contacts","calendar","reminders","notes
 const PER=32;
 function defaultOrder(){
   const known=new Set(PAGE1);const gm=new Set(gamesIds());const rest=Object.values(WM.apps).filter(a=>!a.hidden&&a.id!=="launchpad"&&a.cat!=="util"&&!known.has(a.id)&&!gm.has(a.id)).map(a=>a.id);
-  const pref=["discord","spotify","minecraft","doom","slimerancher","helloneighbor","iphone-mirroring","screentime"];const r2=pref.filter(x=>rest.includes(x)).concat(rest.filter(x=>!pref.includes(x)));
+  const pref=["discord","spotify","minecraft","doom","iphone-mirroring","screentime"];const r2=pref.filter(x=>rest.includes(x)).concat(rest.filter(x=>!pref.includes(x)));
   return PAGE1.filter(x=>x[0]==="@"||WM.apps[x]).concat(r2);
 }
 function order(){
