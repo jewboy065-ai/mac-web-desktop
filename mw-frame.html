@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scramjet static frame</title>
+<meta name="robots" content="noindex"><meta name="color-scheme" id="mwscheme" content="light">
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:14px -apple-system,system-ui,sans-serif;color:#555;padding:24px;text-align:center}html.mw-dark,html.mw-dark body,html.mw-dark iframe{color-scheme:dark;background:#1c1c1e}
+</style>
+<script>window.__g0=new Set(Object.keys(window));</script>
+<script src="./bare-mux/bare-mux.js"></script></head>
+<body><iframe id="f" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads" allow="autoplay; fullscreen"></iframe><div id="msg"></div>
+<script type="module">
+/* Upload this file next to index.html / sw.js of a "Scramjet STATIC" site (e.g. on Bunny CDN storage).
+   It is the same protocol as proxy-frame.html in the mac-web-desktop repo, so Safari can use a static proxy:
+     parent -> {mw:'go',url} | {mw:'back'} | {mw:'forward'} | {mw:'reload'} | {mw:'scheme',dark}
+     frame  -> {mw:true,type:'url'|'title'|'ready'|'error',tab}
+   URL params: ?url=<site>  &scheme=dark  &wisp=wss://...  (probe=1 only reports ready). Settings saved by the Static site's own UI
+   (localStorage 'fish-wisp' / 'fish-transport') are reused because this page shares its origin. */
+const BASE = new URL('./', document.baseURI).pathname, PREFIX = BASE + 'scramjet/';
+const el = document.getElementById('f'), msg = document.getElementById('msg');
+const q = new URL(location.href).searchParams;
+const send = (o) => parent.postMessage(Object.assign({ mw: true, tab: location.hash.slice(1) }, o), '*');
+function mwScheme(dark){document.documentElement.classList.toggle('mw-dark',!!dark);document.documentElement.style.colorScheme=dark?'dark':'light';el.style.colorScheme=dark?'dark':'light';const m=document.getElementById('mwscheme');if(m)m.content=dark?'dark':'light';}
+mwScheme(q.get('scheme')==='dark');
+function fail(e){msg.style.display='flex';msg.textContent='Proxy error: '+(e&&e.message||e);send({type:'error',message:String(e&&e.message||e)});}
+async function txt(p){try{const r=await fetch(BASE+p,{cache:'no-store'});return r.ok?await r.text():'';}catch(e){return '';}}
+function findBM(){
+  const isCls=f=>typeof f==='function'&&f.prototype&&typeof f.prototype.setTransport==='function';
+  if(window.BareMux&&isCls(window.BareMux.BareMuxConnection))return window.BareMux.BareMuxConnection;
+  for(const k of Object.keys(window)){
+    if(window.__g0.has(k))continue;
+    try{const v=window[k];if(isCls(v))return v;if(v&&typeof v==='object')for(const x of Object.values(v))if(isCls(x))return x;}catch(e){}
+  }
+  return null;
+}
+let sj, lastRaw='', lastUrl='', lastTitle='';
+const toUrl=(u)=>/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u;
+function go(u){ lastTitle=''; el.src=sj.encodeUrl(toUrl(u)); }
+function decode(h){
+  try{ if(typeof sj.decodeUrl==='function'){const d=sj.decodeUrl(h);if(d&&/^[a-z]+:/i.test(d)&&d.indexOf(PREFIX)<0)return d;} }catch(e){}
+  const i=h.indexOf(PREFIX); if(i<0)return h;
+  try{return decodeURIComponent(h.slice(i+PREFIX.length));}catch(e){return h;}
+}
+async function init(){
+  if(!navigator.serviceWorker)throw new Error('Service workers are not available in this frame (the browser may block them in embedded pages).');
+  const WISP=q.get('wisp')||localStorage.getItem('fish-wisp')||((/WISP URL:\s*(\S+)/i.exec(await txt('wisp.txt'))||[])[1])||'wss://anura.pro/wisp/';
+  const method=localStorage.getItem('fish-transport')||((/current transport method:\s*(\w+)/i.exec(await txt('transport.txt'))||[])[1])||'libcurl';
+  await import('./scramjet-engine/scramjet.js');
+  const { ScramjetController } = $scramjetLoadController();
+  sj = new ScramjetController({ prefix: PREFIX, files: {
+    wasm: BASE+'scramjet-engine/scramjet.wasm', all: BASE+'scramjet-engine/scramjet-all.js', sync: BASE+'scramjet-engine/scramjet-sync.js' } });
+  await sj.init();
+  await navigator.serviceWorker.register(BASE+'sw.js',{scope:BASE});
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000);});
+  const BM=findBM(); if(!BM)throw new Error('bare-mux not found (is bare-mux/bare-mux.js uploaded?)');
+  const conn=new BM(BASE+'bare-mux/bare-mux-worker.js');
+  try{await conn.setTransport(BASE+'transport/'+method+'.mjs',[{wisp:WISP}]);}
+  catch(e){await conn.setTransport(BASE+'transport/libcurl.mjs',[{wisp:WISP}]);}
+  setInterval(()=>{
+    try{
+      const w=el.contentWindow;if(!w)return;const h=w.location.href;
+      if(h&&h!==lastRaw&&h!=='about:blank'){lastRaw=h;const u=decode(h);if(u!==lastUrl){lastUrl=u;send({type:'url',url:u});}}
+      const t=w.document&&w.document.title;if(t!=null&&t!==lastTitle){lastTitle=t;send({type:'title',title:t});}
+    }catch(e){}
+  },500);
+  send({type:'ready'});
+  const first=q.get('url')||q.get('goto'); if(first)go(first);
+}
+addEventListener('message',(e)=>{
+  const d=e.data;if(!d||!d.mw)return;
+  try{
+    if(d.mw==='scheme'){mwScheme(!!d.dark);return;}
+    if(!sj)return;
+    if(d.mw==='go')go(d.url);
+    else if(d.mw==='back')el.contentWindow.history.back();
+    else if(d.mw==='forward')el.contentWindow.history.forward();
+    else if(d.mw==='reload')el.contentWindow.location.reload();
+  }catch(err){fail(err);}
+});
+init().catch(fail);
+</script></body></html>

@@ -2,23 +2,28 @@
    - Proxy mode (Scramjet): the viewport is {server}/proxy-frame.html, which runs Scramjet's controller + service worker.
    - Direct mode (static hosting, e.g. raw.githack.com): plain iframe, with a note that many sites block embedding. */
 (function(){
-const P={DEFAULT_SERVER:"https://mac-desktop.onrender.com",state:{ok:false,base:null,checked:false,checking:false,detail:"Not checked"}};
+const P={DEFAULT_SERVER:"https://scramjet-cdn.b-cdn.net",FALLBACK_SERVER:"https://mac-desktop.onrender.com",state:{ok:false,base:null,checked:false,checking:false,detail:"Not checked"}};
 function cleanBase(s){s=String(s||"").trim();if(!s)return"";if(!/^https?:\/\//i.test(s))s=(/^(localhost|127\.|192\.168\.|10\.)/.test(s)?"http://":"https://")+s;return s.replace(/\/+$/,"");}
 async function probe(base){
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),base?20000:3500);
   try{const r=await fetch(base+"/api/health",{cache:"no-store",signal:ctl.signal,mode:"cors"});if(!r.ok)return false;const j=await r.json();return !!(j&&j.proxy==="scramjet");}catch(e){return false;}finally{clearTimeout(to);}
 }
+function frameProbe(base){return new Promise(res=>{let done=false;const f=document.createElement("iframe");f.style.cssText="position:fixed;width:1px;height:1px;left:-9px;top:-9px;opacity:0;border:0;pointer-events:none";
+  const fin=ok=>{if(done)return;done=true;clearTimeout(to);removeEventListener("message",on);f.remove();res(ok);};
+  const on=e=>{if(e.source!==f.contentWindow||!e.data||!e.data.mw)return;if(e.data.type==="ready")fin(true);else if(e.data.type==="error")fin(false);};
+  addEventListener("message",on);const to=setTimeout(()=>fin(false),25000);f.src=base+"/mw-frame.html?probe=1#probe";document.body.append(f);});}
+async function tryBase(b){if(await probe(b))return{ok:true,base:b,frame:"proxy-frame.html",detail:"Connected to "+b};if(await frameProbe(b))return{ok:true,base:b,frame:"mw-frame.html",detail:"Connected to static proxy "+b};return null;}
 P.check=async function(){
   if(P.state.checking)return P.state;
   P.state.checking=true;
   // Static copies (e.g. raw.githack.com) use the hosted Render backend by default; a proxy server set in Settings overrides it.
-  const cfg=cleanBase(OS.settings.proxyServer)||P.DEFAULT_SERVER;
+  const user=cleanBase(OS.settings.proxyServer);const cfg=user||P.DEFAULT_SERVER;
   let res={ok:false,base:null,detail:"No proxy server found"};
-  if(/^https?:$/.test(location.protocol)&&await probe("")){res={ok:true,base:"",detail:"Using this server ("+location.origin+")"};}
+  if(/^https?:$/.test(location.protocol)&&await probe("")){res={ok:true,base:"",frame:"proxy-frame.html",detail:"Using this server ("+location.origin+")"};}
   else if(cfg){
     if(location.protocol==="https:"&&/^http:\/\//.test(cfg)&&!/^http:\/\/(localhost|127\.0\.0\.1)/.test(cfg))res={ok:false,base:null,detail:"This page is HTTPS, so the browser blocks an http:// proxy server ("+cfg+"). Use https:// or http://localhost."};
-    else if(await probe(cfg))res={ok:true,base:cfg,detail:"Connected to "+cfg};
-    else res={ok:false,base:null,detail:"Could not reach "+cfg+" (is it running? try the /api/health URL)"};
+    else{let r=await tryBase(cfg);if(!r&&!user&&P.FALLBACK_SERVER)r=await tryBase(P.FALLBACK_SERVER);
+      res=r||{ok:false,base:null,detail:"Could not reach "+cfg+" (server: check /api/health; static proxy: upload mw-frame.html next to its index.html)"};}
   }
   Object.assign(P.state,res,{checked:true,checking:false});
   P.emit&&P.emit();return P.state;
@@ -267,7 +272,7 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
     const f=ensureFrame(t);const st=$(".start",view);if(st)st.remove();
     if(t.mode==="proxy"){
       const base=P.state.base||location.origin;const b=base||location.origin;
-      if(!t.ready&&!f.src){f.style.colorScheme=OS.schemeDark()?"dark":"light";f.src=OS.schemeURL(b+"/proxy-frame.html?url="+encodeURIComponent(u))+"#"+t.id;t.origin=new URL(b,location.href).origin;}
+      if(!t.ready&&!f.src){f.style.colorScheme=OS.schemeDark()?"dark":"light";f.src=OS.schemeURL(b+"/"+(P.state.frame||"proxy-frame.html")+"?url="+encodeURIComponent(u))+"#"+t.id;t.origin=new URL(b,location.href).origin;}
       else post(t,{mw:"go",url:u});
     }else{f.src=u;}
     renderTabs();showTab();
