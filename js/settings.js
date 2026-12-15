@@ -45,11 +45,12 @@ const SV={
 const sv=(n,sz,sw)=>'<svg viewBox="0 0 16 16" width="'+(sz||15)+'" height="'+(sz||15)+'" fill="none" stroke="#fff" stroke-width="'+(sw||1.4)+'" stroke-linecap="round" stroke-linejoin="round">'+(SV[n]||SV.general)+'</svg>';
 const GROUPS=[
  [["wifi","Wi-Fi","#0a84ff"],["bluetooth","Bluetooth","#0a84ff"],["network","Network","#0a84ff"],["battery","Battery","#30d158"]],
- [["general","General","#8e8e93"],["accessibility","Accessibility","#0a84ff"],["controlcenter","Control Center","#8e8e93"],["appearance","Appearance","#1c1c1e"],["siri","Apple Intelligence & Siri","#bf5af2"],["dock","Desktop & Dock","#1c1c1e"],["displays","Displays","#0a84ff"],["menubar","Menu Bar","#0a84ff"],["spotlight","Spotlight","#8e8e93"],["wallpaper","Wallpaper","#30b0c7"],["glass","Liquid Glass","#5ac8fa"]],
+ [["general","General","#8e8e93"],["accessibility","Accessibility","#0a84ff"],["controlcenter","Control Center","#8e8e93"],["appearance","Appearance","#1c1c1e"],["siri","Apple Intelligence & Siri","#bf5af2"],["dock","Desktop & Dock","#1c1c1e"],["icons","App Icons","#ff9f0a"],["displays","Displays","#0a84ff"],["menubar","Menu Bar","#0a84ff"],["spotlight","Spotlight","#8e8e93"],["wallpaper","Wallpaper","#30b0c7"],["glass","Liquid Glass","#5ac8fa"]],
  [["notifications","Notifications","#ff3b30"],["sound","Sound","#ff3b30"],["focus","Focus","#5e5ce6"],["screentime","Screen Time","#5e5ce6"]],
  [["lock","Lock Screen","#1c1c1e"],["privacy","Privacy & Security","#0a84ff"],["users","Users & Groups","#0a84ff"],["messages","FaceTime & Messages","#30d158"]]];
 const FLAT=GROUPS.flat();
 const DESC={
+ icons:"Give any app a custom icon. Download one from macosicons.com, then choose the image here (or paste its image address). Saved in this browser only.",
  general:"Manage your overall setup and preferences for macOS Web, such as software updates, device language, and more.",
  accessibility:"Zoom, display and motion options. Use your browser's zoom (Ctrl/⌘ +) to scale this desktop.",
  siri:"Siri isn't available in a browser, but Spotlight (Ctrl+Space) searches apps and Settings pages.",
@@ -209,6 +210,23 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
       sec("Application Notifications"),
       grp(...NOTIF_APPS.map(a=>h("div",{class:"set-row click",onclick:()=>show("notifications/"+a[0])},h("div",{class:"si-app",html:Icons.app(a[0])}),h("div",{class:"lbl"},h("b",null,a[1]),h("small",null,A[a[0]]===false?"Off":a[2])),h("span",{class:"chev",html:Icons.sym("fwd",12,1.8)})))));
     return f;};
+  P.icons=()=>{const f=document.createDocumentFragment();f.append(hero("icons","App Icons",DESC.icons));
+    const note=h("small",{class:"muted",style:"display:block;margin:2px 4px 10px;line-height:1.4"},"Tip: on macosicons.com open an icon, save the PNG, then tap Choose here. The desktop reloads to apply it.");
+    const apply=()=>{note.textContent="Saved. Reloading…";setTimeout(()=>location.reload(),350);};
+    const browse=h("button",{class:"btn",onclick:()=>window.open("https://macosicons.com/","_blank","noopener")},"Open macosicons.com");
+    const reset=h("button",{class:"btn",onclick:()=>{if(confirm("Reset every custom icon?")){Icons.resetCustom();apply();}}},"Reset all");
+    f.append(h("div",{style:"display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap"},browse,reset),note);
+    const fileIn=h("input",{type:"file",accept:"image/*",style:"display:none"});let target=null;
+    fileIn.onchange=()=>{const file=fileIn.files[0];fileIn.value="";if(!file||!target)return;const id=target;const img=new Image();const u=URL.createObjectURL(file);
+      img.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");const r=Math.min(256/img.width,256/img.height);const w=img.width*r,hh=img.height*r;x.drawImage(img,(256-w)/2,(256-hh)/2,w,hh);URL.revokeObjectURL(u);Icons.setCustom(id,c.toDataURL("image/png"));apply();};
+      img.onerror=()=>{note.textContent="That file couldn't be read as an image.";};img.src=u;};
+    const apps=Object.values(WM.apps).filter(a=>!a.hidden&&a.id!=="launchpad").sort((a,b)=>a.name.localeCompare(b.name));
+    const rows=apps.map(a=>{const has=Icons.hasCustom(a.id);
+      return h("div",{class:"set-row"},h("span",{class:"ic-prev",html:Icons.app(a.id)}),h("div",{class:"lbl"},h("b",null,a.name),has?h("small",null,"Custom icon"):null),
+        h("button",{class:"btn",onclick:()=>{target=a.id;fileIn.click();}},"Choose…"),
+        h("button",{class:"btn",style:"margin-left:6px",onclick:()=>{const v=prompt("Image address (https://…png) for "+a.name+":","");if(v&&/^https?:\/\//i.test(v.trim())){Icons.setCustom(a.id,v.trim());apply();}}},"URL…"),
+        has?h("button",{class:"btn",style:"margin-left:6px",onclick:()=>{Icons.setCustom(a.id,null);apply();}},"Reset"):null);});
+    f.append(fileIn,grp(...rows));return f;};
   P.lock=()=>{const f=document.createDocumentFragment();f.append(hero("lock","Lock Screen",DESC.lock));
     const has=OS.hasPassword();const msg=h("small",{class:"muted",style:"display:block;margin:2px 4px 12px;line-height:1.4"},"");
     const inp=(ph,type)=>h("input",{type:type||"password",class:"set-sel key",placeholder:ph,autocomplete:"off",spellcheck:"false"});

@@ -829,7 +829,9 @@ html.lp-open #menubar{opacity:0;pointer-events:none}
 .lp-folder h2{margin:0 0 22px;font-weight:400;font-size:22px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 .lp-fpanel{width:88vw;max-width:1280px;border-radius:30px;padding:2.2vh 1vw 2.6vh;--glass-alpha:.3;--glass-tint-rgb:200,200,210}
 .lp-fpanel>:not(.glass-bg):not(.glass-tint){position:relative;z-index:1}
-.lp-fgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2.4vh 0}
+.lp-fgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(0,max-content);gap:2.4vh 0;flex:0 0 100%;box-sizing:border-box;align-content:start}
+.lp-fview{overflow:hidden;width:100%;max-height:62vh}.lp-ftrack{display:flex;transition:transform .35s cubic-bezier(.3,.8,.3,1)}
+.lp-fdots{display:flex;justify-content:center;gap:12px;margin-top:2vh;min-height:7px}.lp-fdots:empty{display:none}
 /* Applications panel */
 #apps-panel{position:fixed;left:50%;top:50%;width:min(640px,92vw);height:min(430px,80vh);margin:calc(min(430px,80vh)/-2 - 20px) 0 0 calc(min(640px,92vw)/-2);z-index:5700;border-radius:26px;display:none;flex-direction:column;padding:14px 16px 0;--glass-alpha:.62;--glass-tint-rgb:255,255,255;color:#1d1d1f;overflow:hidden;text-shadow:none}
 #apps-panel.on{display:flex;animation:ccin .24s cubic-bezier(.2,.9,.3,1.1)}
@@ -1708,3 +1710,6 @@ html.dark .sf-side{background:rgba(40,40,44,.7)}
 #siri-orb.on{animation:none}
 #siri-orb.on::before{animation-duration:2.2s}
 @keyframes orbswirl{to{transform:rotate(360deg)}}
+
+/* Settings > App Icons previews */
+.ic-prev{width:34px;height:34px;display:block;flex:none;margin-right:10px;overflow:hidden}.ic-prev>img,.ic-prev>svg,.ic-prev .ic-clock{width:100%;height:100%;display:block;object-fit:contain}

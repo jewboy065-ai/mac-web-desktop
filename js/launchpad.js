@@ -209,8 +209,16 @@ function renderGrid(){
 function go(p){const lp=LP();const n=Math.max(1,Math.ceil(order().length/PER));page=Math.max(0,Math.min(n-1,p));if(lp._track)lp._track.style.transform="translateX(-"+page*100+"%)";lp.querySelectorAll(".lp-dot").forEach((d,i)=>d.classList.toggle("on",i===page));}
 function openFolder(kind){kind=kind||"@utilities";
   const lp=LP();closeFolder();folderOpen=true;
-  const g=h("div",{class:"lp-fgrid"});(kind==="@games"?gamesIds().map(x=>[x,WM.apps[x].name]):UTILS).forEach(([id,n])=>{const it=h("div",{class:"lp-item","data-id":id,onclick:e=>{e.stopPropagation();launch(id);}},h("div",{class:"lp-ic",html:A(id)}),h("span",{class:"lp-lbl"},n));g.append(it);});
-  const fo=h("div",{class:"lp-folder",onclick:e=>{if(e.target===fo){e.stopPropagation();closeFolder();}}},h("h2",null,kind==="@games"?"Games":"Utilities"),h("div",{class:"lp-fpanel glass",onclick:e=>e.stopPropagation()},g));
+  const items=(kind==="@games"?gamesIds().map(x=>[x,WM.apps[x].name]):UTILS);const FPER=21,nf=Math.max(1,Math.ceil(items.length/FPER));let fp=0;
+  const track=h("div",{class:"lp-ftrack"}),dots=h("div",{class:"lp-fdots"});
+  for(let p=0;p<nf;p++){const g=h("div",{class:"lp-fgrid"});items.slice(p*FPER,(p+1)*FPER).forEach(([id,n])=>{const it=h("div",{class:"lp-item","data-id":id,onclick:e=>{e.stopPropagation();launch(id);}},h("div",{class:"lp-ic",html:A(id)}),h("span",{class:"lp-lbl"},n));g.append(it);});track.append(g);}
+  const fgo=n=>{fp=Math.max(0,Math.min(nf-1,n));track.style.transform="translateX(-"+fp*100+"%)";[...dots.children].forEach((d,i)=>d.classList.toggle("on",i===fp));};
+  if(nf>1)for(let p=0;p<nf;p++)dots.append(h("i",{class:"lp-dot"+(p===0?" on":""),onclick:e=>{e.stopPropagation();fgo(p);}}));
+  const panel=h("div",{class:"lp-fpanel glass",onclick:e=>e.stopPropagation()},h("div",{class:"lp-fview"},track),dots);
+  const fo=h("div",{class:"lp-folder",onclick:e=>{if(e.target===fo){e.stopPropagation();closeFolder();}}},h("h2",null,kind==="@games"?"Games":"Utilities"),panel);
+  fo._go=fgo;fo._n=nf;fo._cur=()=>fp;
+  let wl=0;fo.addEventListener("wheel",e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<20||Date.now()-wl<420)return;wl=Date.now();fgo(fp+(d>0?1:-1));e.preventDefault();e.stopPropagation();},{passive:false});
+  let tx=null;fo.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;},{passive:true});fo.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50)fgo(fp+(dx<0?1:-1));},{passive:true});
   lp.append(fo);Glass&&Glass.syncAll&&Glass.syncAll();
 }
 function closeFolder(){const f=LP()&&LP().querySelector(".lp-folder");if(f)f.remove();folderOpen=false;}
@@ -227,6 +235,7 @@ let wheelT=0;
 addEventListener("wheel",e=>{const lp=LP();if(!lp||!lp.classList.contains("on")||query||folderOpen)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<30||Date.now()-wheelT<450)return;wheelT=Date.now();go(page+(d>0?1:-1));},{passive:true});
 addEventListener("keydown",e=>{
   const lp=LP();
+  const fo2=lp&&lp.querySelector(".lp-folder");if(fo2&&fo2._go&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){fo2._go(fo2._cur()+(e.key==="ArrowRight"?1:-1));e.preventDefault();return;}
   if(lp&&lp.classList.contains("on")&&!folderOpen&&!query){if(e.key==="ArrowRight"){go(page+1);e.preventDefault();}else if(e.key==="ArrowLeft"){go(page-1);e.preventDefault();}}
 },true);
 

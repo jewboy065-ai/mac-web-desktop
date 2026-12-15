@@ -57,8 +57,11 @@ function clockIcon(){
 })();
 window.DARK_ICONS=new Set();/* dark icons dropped */const _unusedDark=new Set(["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","contacts","reminders","notes","music","appstore","settings","terminal","calculator","discord","spotify","siri","preview","textedit","weather","findmy","chess","minecraft"]);
 function useDark(){return false;const st=(window.OS&&OS.settings&&OS.settings.iconStyle)||"auto";return st==="dark"||(st==="auto"&&document.documentElement.classList.contains("wp-dark"));}
+let _ci=null;
+function customMap(){if(_ci)return _ci;try{_ci=(window.Store&&Store.get("customIcons",{}))||{};}catch(e){_ci={};}return _ci;}
 function app(name,opts){
-  if(name==="clock")return clockIcon();
+  if(name==="clock"&&!customMap()[name])return clockIcon();
+  const cu=customMap()[name];if(cu&&!(opts&&opts.noCustom))return '<img src="'+String(cu).replace(/"/g,"&quot;")+'" alt="" draggable="false" referrerpolicy="no-referrer">';
   if(PNG.has(name)){
         const src = (useDark() && window.DARK_ICONS && window.DARK_ICONS.has(name))
       ? "assets/icons/"+name+".png"
@@ -101,6 +104,9 @@ function battery(pct,charging,showPct){
   }
   const w=Math.max(2,Math.round(16*pct/100));return '<svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.8" fill="'+(pct<=20?"#ff453a":"#fff")+'"/><path d="M23.2 4v4c.9-.3 1.4-1.1 1.4-2s-.5-1.7-1.4-2z" fill="#fff" fill-opacity=".6"/>'+(charging?'<path d="M11.5 2.3L8 6.6h2.6l-.6 3.1 3.6-4.5H11z" fill="#111" stroke="#fff" stroke-width=".4"/>':'')+'</svg>';}
 window.Icons={app,sym,battery,useDark,names:Array.from(PNG)};
+window.Icons.setCustom=function(id,val){const m=Object.assign({},customMap());if(val)m[id]=val;else delete m[id];_ci=m;Store.set("customIcons",m);};
+window.Icons.resetCustom=function(){_ci={};Store.set("customIcons",{});};
+window.Icons.hasCustom=id=>!!customMap()[id];
 })();
 
 /* Live Calendar icon: draws today's weekday + day on the blank calendar tile (assets/icons/calendar-blank.png), refreshed at midnight. */
