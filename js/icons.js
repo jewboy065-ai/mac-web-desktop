@@ -65,6 +65,7 @@ function app(name,opts){
       : "assets/icons/"+name+".png";
     return '<img src="'+src+'" alt="" draggable="false">';
   }
+  if(window.LETTER_ICONS&&LETTER_ICONS[name]){const L=LETTER_ICONS[name],gid="ig"+(++uid);return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl('+L.hue+',70%,62%)"/><stop offset="1" stop-color="hsl('+((L.hue+30)%360)+',75%,40%)"/></linearGradient></defs><rect x="3" y="3" width="94" height="94" rx="23" fill="url(#'+gid+')"/><text x="50" y="66" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700" font-size="52" fill="#fff">'+L.letter+'</text></svg>';}
   const id="ig"+(++uid), g=grads[(opts&&opts.grad)||bgFor[name]||"gray"];
   if(name==="file"||name==="folder"||name==="image") return '<svg viewBox="0 0 100 100">'+glyph[name]()+'</svg>';
   const trash=name==="trash";
