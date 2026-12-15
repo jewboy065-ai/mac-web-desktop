@@ -246,9 +246,10 @@ Siri.speak=async function(text,opts){
   const userKey=(Store.get("fishAudioKey","")||"").trim();
   if(!userKey&&fishServerKey===null){try{fishServerKey=!!(await (await fetch("api/fish/status")).json()).hasKey;}catch(e){fishServerKey=false;}}
   let err="";
-  if((userKey||fishServerKey)&&Store.get("siriVoice","fish")!=="system"){
+  const relay=(Store.get("fishRelay","")||"").trim();
+  if(((userKey&&relay)||userKey||fishServerKey)&&Store.get("siriVoice","fish")!=="system"){
     try{
-      const r=await fetch("api/fish-tts",{method:"POST",headers:{"content-type":"application/json","x-fish-key":userKey},body:JSON.stringify({text:clean,voice:(Store.get("fishVoiceId","")||"").trim(),model:(Store.get("fishModel","")||"").trim()||undefined})});
+      const r=await fetch(relay&&userKey?relay:"api/fish-tts",{method:"POST",headers:{"content-type":"application/json","x-fish-key":userKey},body:JSON.stringify({text:clean,voice:(Store.get("fishVoiceId","")||"").trim(),model:(Store.get("fishModel","")||"").trim()||undefined})});
       if(!r.ok){let m="HTTP "+r.status;try{m=(await r.json()).error.message||m;}catch(e){}throw new Error(m);}
       const url=URL.createObjectURL(await r.blob());
       const au=new Audio(url);fishAudio=au;au.onended=()=>{URL.revokeObjectURL(url);if(fishAudio===au)fishAudio=null;};
