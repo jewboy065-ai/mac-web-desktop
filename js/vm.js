@@ -6,7 +6,10 @@ const OSES=[
  {id:"linux",name:"Linux (Buildroot)",desc:"Tiny Linux with a shell — boots in seconds",kind:"bzimage",url:IMG+"buildroot-bzimage68.bin",mem:128,cmd:"tsc=reliable mitigations=off random.trust_cpu=on",size:"~5 MB"},
  {id:"kolibri",name:"KolibriOS",desc:"Small graphical desktop OS, very fast",kind:"fda",url:IMG+"kolibri.img",mem:64,size:"~1.4 MB"},
  {id:"dsl",name:"Linux 4 (live ISO)",desc:"Live Linux CD (text mode)",kind:"cdrom",url:IMG+"linux4.iso",mem:128,size:"~7 MB"},
- {id:"freedos",name:"FreeDOS",desc:"Classic DOS",kind:"fda",url:IMG+"freedos722.img",mem:32,size:"~1 MB"}
+ {id:"freedos",name:"FreeDOS",desc:"Classic DOS",kind:"fda",url:IMG+"freedos722.img",mem:32,size:"~1 MB"},
+ {id:"win95",name:"Windows 95",desc:"Boots from a hosted disk image; downloads only what it needs. First boot takes a minute or two",kind:"hda",url:IMG+"windows95-v3/.img",hsize:471859200,chunk:262144,mem:64,size:"streams"},
+ {id:"win98",name:"Windows 98",desc:"Hosted disk image, cold boot (slow the first time)",kind:"hda",url:IMG+"windows98/.img",hsize:314572800,chunk:262144,mem:128,size:"streams"},
+ {id:"reactos",name:"ReactOS",desc:"Free Windows-compatible OS (XP-era look). Heavy: needs ~512 MB",kind:"hda",url:IMG+"reactos-v3/.img",hsize:734003200,chunk:1048576,mem:512,acpi:true,size:"streams"}
 ];
 let libP=null;
 function loadLib(){if(window.V86||window.V86Starter)return Promise.resolve();
@@ -33,10 +36,10 @@ WM.register({id:"vm",name:"Virtual Machine",w:860,h:620,toolbar:true,cat:"Utilit
     ui(true);setStat("Loading emulator…");cur=o;
     try{await loadLib();}catch(e){setStat(e.message,true);return;}
     const V=window.V86||window.V86Starter;
-    const src=o.file?{buffer:await o.file.arrayBuffer()}:{url:o.url,async:false};
+    const src=o.kind==="hda"?null:(o.file?{buffer:await o.file.arrayBuffer()}:{url:o.url,async:false});
     const cfg={wasm_path:CDN+"build/v86.wasm",memory_size:o.mem*1024*1024,vga_memory_size:8*1024*1024,screen_container:scr,
       bios:{url:CDN+"bios/seabios.bin"},vga_bios:{url:CDN+"bios/vgabios.bin"},autostart:true};
-    if(o.kind==="cdrom")cfg.cdrom=src;else if(o.kind==="fda")cfg.fda=src;else{cfg.bzimage=src;cfg.cmdline=o.cmd||"tsc=reliable";}
+    if(o.kind==="hda"){cfg.hda={url:o.url,size:o.hsize,async:true,fixed_chunk_size:o.chunk,use_parts:true};if(o.acpi)cfg.acpi=true;}else if(o.kind==="cdrom")cfg.cdrom=src;else if(o.kind==="fda")cfg.fda=src;else{cfg.bzimage=src;cfg.cmdline=o.cmd||"tsc=reliable";}
     try{emu=new V(cfg);}catch(e){setStat("Failed to start: "+e.message,true);return;}
     setStat("Downloading "+o.name+"…");
     emu.add_listener("download-progress",e=>{if(e.file_name&&e.total)setStat("Downloading "+e.file_name.split("/").pop()+" — "+Math.round(e.loaded/e.total*100)+"%");});
