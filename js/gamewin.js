@@ -12,7 +12,7 @@ GW.register=function(g){
     w.body.style.cssText="flex-direction:column;background:#000;position:relative;overflow:hidden";
     const hint=h("div",{class:"doom-hint"},g.hint||"Click to play \u00B7 Esc releases the mouse");
     const fs=h("button",{class:"sr-fs",title:"Fullscreen",onclick:()=>toggleFs()},"\u26F6");
-    const mode=h("button",{class:"sr-mode",title:"Switch between loading the site directly and through the proxy",style:g.file?"display:none":"",onclick:()=>load(w.gw.mode==="direct"?"proxy":"direct")},"");
+    const mode=h("button",{class:"sr-mode",title:"Switch between loading the site directly and through the proxy",style:g.file?"display:none":"",onclick:()=>{const nm=w.gw.mode==="direct"?"proxy":"direct";Store.set("gwMode",nm);load(nm);}},"");
     const miss=h("div",{class:"sr-missing",style:"display:none"},h("b",null,g.name+" is not installed"),h("span",null,"Put the web build in "+String(g.file||"").replace(/[^/]*$/,"")+" ("+String(g.file||"").split("/").pop()+")."));
     const stage=h("div",{class:"sr-stage"},hint,fs,mode,miss);w.body.append(stage);
     let fr=null;
@@ -27,13 +27,13 @@ GW.register=function(g){
     async function load(m){
       if(fr){fr.remove();fr=null;}let src=g.file||g.url;
       if(m==="proxy"&&!g.file){try{await SafariProxy.check();}catch(e){}
-        if(SafariProxy.state&&SafariProxy.state.ok)src=(SafariProxy.state.base||location.origin)+"/proxy-frame.html?url="+encodeURIComponent(g.url)+"#game";
+        if(SafariProxy.state&&SafariProxy.state.ok)src=(SafariProxy.state.base||location.origin)+"/"+(SafariProxy.state.frame||"proxy-frame.html")+"?url="+encodeURIComponent(g.url)+"#game";
         else{m="direct";w.gw.reason="proxy server not available, loading directly";}}
       fr=h("iframe",{class:"sr-frame",title:g.name,tabindex:"0",allow:ALLOW,referrerpolicy:"no-referrer",src});
       stage.prepend(fr);w.gw.frame=fr;w.gw.mode=m;mode.textContent=m==="direct"?"Direct":"Proxy";fit();
     }
     if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ok=r.ok;if(ok)load("direct");else miss.style.display="flex";}).catch(()=>{miss.style.display="flex";});
-    else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":"direct");});
+    else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":(Store.get("gwMode","direct")==="proxy"?"proxy":"direct"));});
     stage.addEventListener("mousedown",()=>{try{fr&&fr.focus();}catch(e){}hint.classList.add("hide");});
     w.onclose=()=>{try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}try{if(fr)fr.src="about:blank";}catch(e){}};
   }});
