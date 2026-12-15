@@ -17,7 +17,8 @@ const L=[["cavestory","Cave Story","https://midzer.de/wasm/cavestory/"],["duke3d
  ["bergentruck","BERGENTRUCK 201x","https://gn-math.github.io/web-port/bergentruck/"],["baldiremaster","Baldi's Basics Classic","https://gn-math.github.io/web-port/baldi-remaster/"],
  ["dudesim","Dude Simulator","https://dude-simulator-webgl.netlify.app/"],["dudesim2","Dude Simulator 2","https://dude-sim-2-webgl-ported-by-carteryes.netlify.app/"],
  ["clustertruck","Clustertruck","https://wasm.rip/files/ClusterTruck/clustertruck.html"],["cheeserolling","Cheese Rolling","https://wasm.rip/files/cheese-rolling/index.html"],
- ["crashoutcrew","Crashout Crew","https://wasm.rip/files/cc/index.html"],["crazycattle","Crazy Cattle 3D","https://gn-math.dev/?id=164"]];
+ ["crashoutcrew","Crashout Crew","https://wasm.rip/files/cc/index.html"],["crazycattle","Crazy Cattle 3D","https://gn-math.dev/?id=164"],
+ ["peopleplayground","People Playground","https://frogiee1certified.github.io/web-port/people-playground/"]];
 window.LETTER_ICONS=window.LETTER_ICONS||{};
 window.Ports2=L.map(([id,name,url])=>{id="wp-"+id;let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
   LETTER_ICONS[id]={letter:(name.match(/[A-Za-z0-9]/)||["?"])[0].toUpperCase(),hue:h%360};
