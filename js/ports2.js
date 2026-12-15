@@ -10,7 +10,14 @@ const L=[["cavestory","Cave Story","https://midzer.de/wasm/cavestory/"],["duke3d
  ["cs16","Counter-Strike 1.6","https://csjs.live"],["ra2","Red Alert 2","https://chronodivide.com/"],["alleycat","Alley Cat","https://petarov.github.io/alleycat.exe/"],
  ["battlecity","Battle City","https://battle-city.berrry.app"],["daggerfall","Daggerfall","https://daggerfalljs.dev/"],
  ["isaac","Binding of Isaac","https://tboi.online/"],["ctr","Crash Team Racing","https://rinnegatamante.github.io/Crash-Team-Racing-High-Octane/"],["doszone","Dos.Zone","https://dos.zone"],
- ["morrowind","Morrowind (OpenMW)","https://morrowind.virtastic.app/"]];
+ ["morrowind","Morrowind (OpenMW)","https://morrowind.virtastic.app/"],
+ ["amanda","Amanda the Adventurer","https://gn-math.github.io/web-port/amanda-the-adventurer/"],["andys","Andy's Apple Farm","https://gn-math.github.io/web-port/andys-apple-farm/"],
+ ["nocat","Do NOT Take This Cat Home","https://gn-math.github.io/web-port/donottakethiscathome/"],["deadplate","Dead Plate","https://gn-math.github.io/web-port/dead-plate/"],
+ ["deadseat","Deadseat","https://gn-math.github.io/web-port/deadseat/"],["class09","Class of '09","https://gn-math.github.io/web-port/class-of-09/"],
+ ["bergentruck","BERGENTRUCK 201x","https://gn-math.github.io/web-port/bergentruck/"],["baldiremaster","Baldi's Basics Classic","https://gn-math.github.io/web-port/baldi-remaster/"],
+ ["dudesim","Dude Simulator","https://dude-simulator-webgl.netlify.app/"],["dudesim2","Dude Simulator 2","https://dude-sim-2-webgl-ported-by-carteryes.netlify.app/"],
+ ["clustertruck","Clustertruck","https://wasm.rip/files/ClusterTruck/clustertruck.html"],["cheeserolling","Cheese Rolling","https://wasm.rip/files/cheese-rolling/index.html"],
+ ["crashoutcrew","Crashout Crew","https://wasm.rip/files/cc/index.html"],["crazycattle","Crazy Cattle 3D","https://gn-math.dev/?id=164"]];
 window.LETTER_ICONS=window.LETTER_ICONS||{};
 window.Ports2=L.map(([id,name,url])=>{id="wp-"+id;let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
   LETTER_ICONS[id]={letter:(name.match(/[A-Za-z0-9]/)||["?"])[0].toUpperCase(),hue:h%360};
