@@ -53,8 +53,12 @@ async function init(){
   if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000);});
   const BM=findBM(); if(!BM)throw new Error('bare-mux not found (is bare-mux/bare-mux.js uploaded?)');
   const conn=new BM(BASE+'bare-mux/bare-mux-worker.js');
-  try{await conn.setTransport(BASE+'transport/'+method+'.mjs',[{wisp:WISP}]);}
-  catch(e){await conn.setTransport(BASE+'transport/libcurl.mjs',[{wisp:WISP}]);}
+  const tp=BASE+'transport/'+method+'.mjs';
+  try{await conn.setTransport(tp,[{wisp:WISP}]);}
+  catch(e){
+    let info='';try{const r=await fetch(tp,{cache:'no-store'});info=' [HTTP '+r.status+', type '+(r.headers.get('content-type')||'none')+', '+(await r.arrayBuffer()).byteLength+' bytes]';}catch(x){info=' [fetch failed: '+x.message+']';}
+    throw new Error(String(e&&e.message||e)+info);
+  }
   setInterval(()=>{
     try{
       const w=el.contentWindow;if(!w)return;const h=w.location.href;
