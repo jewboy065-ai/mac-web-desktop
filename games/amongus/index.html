@@ -5,12 +5,12 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Among Us</title>
-    <!-- All remote files below live under https://wasm.rip/files/amongus/legacy/
+    <!-- Files are fetched through this site's server (/amongus-files/ -> wasm.rip/files/amongus/legacy/)
          If your host path is different, find/replace that prefix in this file. -->
-    <link rel="shortcut icon" href="https://wasm.rip/files/amongus/legacy/TemplateData/favicon.ico">
-    <link rel="stylesheet" href="https://wasm.rip/files/amongus/legacy/TemplateData/style.css">
-    <script src="https://wasm.rip/files/amongus/legacy/TemplateData/UnityProgress.js"></script>
-    <script src="https://wasm.rip/files/amongus/legacy/Build/UnityLoader.js"></script>
+    <link rel="shortcut icon" href="/amongus-files/TemplateData/favicon.ico">
+    <link rel="stylesheet" href="/amongus-files/TemplateData/style.css">
+    <script src="/amongus-files/TemplateData/UnityProgress.js"></script>
+    <script src="/amongus-files/Build/UnityLoader.js"></script>
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
       .webgl-content { width: 100%; height: 100%; margin: 0; position: absolute; top: 0; left: 0; transform: none; }
@@ -25,7 +25,7 @@
       window.serverurl = "wss://nostaligafun.pages.dev";
 
       // Absolute URL: the loader resolves the data/framework/wasm paths inside this .json relative to it.
-      var gameInstance = UnityLoader.instantiate("gameContainer", "https://wasm.rip/files/amongus/legacy/Build/AmongUSWebPortByTSProllyFinalBuild9.json", {onProgress: function(g, p){ UnityProgress(g, p); if (p === 1) { var l = document.getElementById("unityLogo"); if (l) l.style.display = "none"; } }});
+      var gameInstance = UnityLoader.instantiate("gameContainer", "/amongus-files/Build/AmongUSWebPortByTSProllyFinalBuild9.json", {onProgress: function(g, p){ UnityProgress(g, p); if (p === 1) { var l = document.getElementById("unityLogo"); if (l) l.style.display = "none"; } }});
 
       function forceFill() {
         var c = document.querySelector("#gameContainer canvas");

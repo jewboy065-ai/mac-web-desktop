@@ -168,6 +168,20 @@ app.get("/api/health", (req, res) => res.json({ ok: true, name: "mac-web-desktop
 app.get("/", (req, res) => res.sendFile(path.join(root, "index.html")));
 app.get("/index.html", (req, res) => res.sendFile(path.join(root, "index.html")));
 app.get("/proxy-frame.html", (req, res) => res.sendFile(path.join(root, "proxy-frame.html")));
+// Among Us (legacy Unity build): the server fetches the files from wasm.rip so browsers only talk to this site (useful where wasm.rip is blocked).
+const AMONG_BASE = "https://wasm.rip/files/amongus/legacy/";
+app.get("/amongus-files/*", async (req, res) => {
+  try {
+    const rel = req.params[0] || "";
+    if (!/^[\w.\-\/ ]+$/.test(rel) || rel.split("/").some(p => p === ".." || p === "")) return res.sendStatus(400);
+    const up = await fetch(AMONG_BASE + rel.split("/").map(encodeURIComponent).join("/"), { headers: { "user-agent": "Mozilla/5.0" } });
+    if (!up.ok || !up.body) return res.sendStatus(up.status === 404 ? 404 : 502);
+    const ct = up.headers.get("content-type"); if (ct) res.setHeader("content-type", ct);
+    res.setHeader("cache-control", "public, max-age=86400");
+    const { Readable } = await import("node:stream");
+    Readable.fromWeb(up.body).on("error", () => res.destroy()).pipe(res);
+  } catch (e) { if (!res.headersSent) res.sendStatus(502); else res.destroy(); }
+});
 // Unity WebGL builds ship *.gz / *.br files: send them with the right Content-Encoding and the inner file's Content-Type
 app.use("/games", (req, res, next) => {
   const m = /\.(js|wasm|data|framework\.js|symbols\.json)\.(gz|br)$/.exec(req.path);
