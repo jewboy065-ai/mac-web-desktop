@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Among Us</title>
+    <!-- All remote files below live under https://wasm.rip/files/amongus/legacy/
+         If your host path is different, find/replace that prefix in this file. -->
+    <link rel="shortcut icon" href="https://wasm.rip/files/amongus/legacy/TemplateData/favicon.ico">
+    <link rel="stylesheet" href="https://wasm.rip/files/amongus/legacy/TemplateData/style.css">
+    <script src="https://wasm.rip/files/amongus/legacy/TemplateData/UnityProgress.js"></script>
+    <script src="https://wasm.rip/files/amongus/legacy/Build/UnityLoader.js"></script>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      .webgl-content { width: 100%; height: 100%; margin: 0; position: absolute; top: 0; left: 0; transform: none; }
+      #gameContainer { width: 100% !important; height: 100% !important; position: absolute; top: 0; left: 0; }
+      #gameContainer canvas { width: 100vw !important; height: 100vh !important; display: block; object-fit: fill !important; }
+      .footer { display: none !important; }
+      .progress { position: absolute !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%); }
+      #unityLogo { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
+    </style>
+    <script>
+      // Multiplayer server (read by the game build) - unchanged.
+      window.serverurl = "wss://nostaligafun.pages.dev";
+
+      // Absolute URL: the loader resolves the data/framework/wasm paths inside this .json relative to it.
+      var gameInstance = UnityLoader.instantiate("gameContainer", "https://wasm.rip/files/amongus/legacy/Build/AmongUSWebPortByTSProllyFinalBuild9.json", {onProgress: function(g, p){ UnityProgress(g, p); if (p === 1) { var l = document.getElementById("unityLogo"); if (l) l.style.display = "none"; } }});
+
+      function forceFill() {
+        var c = document.querySelector("#gameContainer canvas");
+        if (!c) return;
+        var w = window.innerWidth, h = window.innerHeight;
+        // only touch the size when it changed: assigning canvas.width clears the canvas
+        if (c.width !== w) c.width = w;
+        if (c.height !== h) c.height = h;
+        c.style.setProperty("width", "100vw", "important");
+        c.style.setProperty("height", "100vh", "important");
+      }
+      window.addEventListener("resize", forceFill);
+      setInterval(forceFill, 250);
+    </script>
+  </head>
+  <body>
+    <div class="webgl-content">
+      <div id="gameContainer"></div>
+    </div>
+  </body>
+</html>
