@@ -1,6 +1,7 @@
 /* Virtual Machine: free in-browser x86 PC emulator (v86, BSD-2) — runs entirely in your browser tab */
 (function(){
-const CDN="https://cdn.jsdelivr.net/npm/v86@latest/";
+const CDN="https://cdn.jsdelivr.net/npm/v86@0.5.494/";
+const BIOS="assets/v86/bios/"; /* the npm package ships no bios/ folder, so the BIOS files are bundled here */
 const IMG="https://i.copy.sh/";
 const OSES=[
  {id:"linux",name:"Linux (Buildroot)",desc:"Tiny Linux with a shell — boots in seconds",kind:"bzimage",url:IMG+"buildroot-bzimage68.bin",mem:128,cmd:"tsc=reliable mitigations=off random.trust_cpu=on",size:"~5 MB"},
@@ -38,7 +39,7 @@ WM.register({id:"vm",name:"Virtual Machine",w:860,h:620,toolbar:true,cat:"Utilit
     const V=window.V86||window.V86Starter;
     const src=o.kind==="hda"?null:(o.file?{buffer:await o.file.arrayBuffer()}:{url:o.url,async:false});
     const cfg={wasm_path:CDN+"build/v86.wasm",memory_size:o.mem*1024*1024,vga_memory_size:8*1024*1024,screen_container:scr,
-      bios:{url:CDN+"bios/seabios.bin"},vga_bios:{url:CDN+"bios/vgabios.bin"},autostart:true};
+      bios:{url:BIOS+"seabios.bin"},vga_bios:{url:BIOS+"vgabios.bin"},autostart:true};
     if(o.kind==="hda"){cfg.hda={url:o.url,size:o.hsize,async:true,fixed_chunk_size:o.chunk,use_parts:true};if(o.acpi)cfg.acpi=true;}else if(o.kind==="cdrom")cfg.cdrom=src;else if(o.kind==="fda")cfg.fda=src;else{cfg.bzimage=src;cfg.cmdline=o.cmd||"tsc=reliable";}
     try{emu=new V(cfg);}catch(e){setStat("Failed to start: "+e.message,true);return;}
     setStat("Downloading "+o.name+"…");
