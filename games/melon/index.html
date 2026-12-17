@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en-us"><head><meta charset="utf-8"><title>Melon Playground</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;background:#231F20;overflow:hidden}
+#c{width:100vw;height:100vh;display:block}
+#bar{position:fixed;left:20%;right:20%;top:50%;height:12px;background:#444;border-radius:6px;overflow:hidden}
+#bar div{height:100%;width:0;background:#7ed957}
+#msg{position:fixed;left:0;right:0;top:calc(50% + 24px);text-align:center;color:#ccc;font:14px sans-serif}</style></head>
+<body><canvas id="c" tabindex="1"></canvas><div id="bar"><div id="p"></div></div><div id="msg">Loading Melon Playground…</div>
+<script src="main/Builds.loader.js"></script>
+<script>
+/* ad/platform SDK hooks the build calls: not needed offline */
+["InitSDK", "InitGame", "GameReadyAPI", "NotAuthorized", "InitPlayer", "OpenAuthDialog", "FullAdShow", "RewardedShow", "StickyAdActivity", "InitPayments", "BuyPayments", "GetPayments", "ConsumePurchase", "ConsumePurchases", "SaveCloud", "LoadCloud", "InitLeaderboard", "SetLeaderboardScores", "GetLeaderboardScores", "EntriesLB", "LanguageRequest", "RequestingEnvironmentData", "Review", "PromptShow", "PaintRBT", "StaticRBTDeactivate"].forEach(function(n){window[n]=function(){}});
+createUnityInstance(document.querySelector("#c"),{
+  dataUrl:"main/Builds.data.unityweb",frameworkUrl:"main/Builds.framework.js.unityweb",codeUrl:"main/Builds.wasm.unityweb",
+  streamingAssetsUrl:"StreamingAssets",companyName:"Melon",productName:"Melon Playground",productVersion:"1.0"
+},function(p){document.getElementById("p").style.width=(100*p)+"%"})
+.then(function(){document.getElementById("bar").remove();document.getElementById("msg").remove();document.getElementById("c").focus()})
+.catch(function(e){document.getElementById("msg").textContent="Failed to load: "+e});
+</script></body></html>
