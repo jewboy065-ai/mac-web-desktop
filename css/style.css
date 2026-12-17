@@ -123,22 +123,26 @@ html.dark #wallpaper{filter:brightness(.72) saturate(1.05)}
 .w-photo{grid-column:1/-1;height:130px;background-size:cover;background-position:center 40%;background-color:#e9c3cf}
 .w-photo::before{border-radius:inherit}
 
-/* ============ DOCK (floating pill) ============ */
+/* ============ DOCK (floating pill with real macOS magnification) ============ */
 #dock-wrap{position:fixed;left:0;right:0;bottom:8px;display:flex;justify-content:center;z-index:4000;pointer-events:none}
-#dock{pointer-events:auto;display:flex;align-items:flex-end;gap:5px;padding:6px 10px;border-radius:24px}
-.dock-item{position:relative;width:var(--dock-size);height:var(--dock-size);flex:none;transform-origin:50% 100%;cursor:default;transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+#dock{pointer-events:auto;display:flex;align-items:flex-end;gap:6px;padding:8px 14px;border-radius:22px;transition:padding .18s cubic-bezier(.2,.8,.2,1),gap .18s cubic-bezier(.2,.8,.2,1),transform .18s}
+#dock:hover{padding:10px 28px;gap:8px}
+.dock-item{position:relative;width:var(--dock-size);height:var(--dock-size);flex:none;transform-origin:50% 100%;cursor:default;transition:transform .18s cubic-bezier(.2,.8,.2,1),margin .18s}
 .dock-item.mag{transition:none}
-.dock-item img,.dock-item svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));pointer-events:none;-webkit-user-drag:none}
+.dock-item img,.dock-item svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32));pointer-events:none;-webkit-user-drag:none;border-radius:12px}
+.dock-item:hover{transform:scale(1.65) translateY(-12px);z-index:10}
+.dock-item:hover + .dock-item{transform:scale(1.28) translateY(-6px)}
+.dock-item:has(+ .dock-item:hover){transform:scale(1.28) translateY(-6px)}
 .dock-item.bounce{animation:bounce .6s cubic-bezier(.3,1.4,.4,1) 1}
 @keyframes bounce{0%,100%{translate:0 0}35%{translate:0 -26px}60%{translate:0 -8px}}
-.dock-item .dot{position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#111;opacity:0}
+.dock-item .dot{position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#111;opacity:0}
 html.dark .dock-item .dot{background:#fff}
 .dock-item.run .dot{opacity:.85}
-.dock-item .badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.dock-item .badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .dock-item .badge.on{display:flex}
-.dock-item .tip{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);padding:4px 11px;border-radius:9px;white-space:nowrap;font-size:12.5px;color:var(--fg);opacity:0;pointer-events:none;transition:opacity .12s;--glass-alpha:.82}
+.dock-item .tip{position:absolute;bottom:calc(100% + 18px);left:50%;transform:translateX(-50%);padding:4px 11px;border-radius:9px;white-space:nowrap;font-size:12.5px;color:var(--fg);opacity:0;pointer-events:none;transition:opacity .12s;--glass-alpha:.82}
 .dock-item:hover .tip,.dock-item.hov .tip{opacity:1}
-.dock-sep{width:0;border-left:1px solid rgba(0,0,0,.16);align-self:stretch;margin:2px 3px 3px;flex:none}
+.dock-sep{width:0;border-left:1px solid rgba(0,0,0,.18);align-self:stretch;margin:4px 4px 6px;flex:none}
 .dock-item.min img,.dock-item.min svg{transform:scale(.82)}
 
 /* ============ WINDOWS ============ */
