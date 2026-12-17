@@ -1745,3 +1745,105 @@ html.gw-full #mb-zone{display:block}
 .window.winfull .titlebar{position:absolute;left:0;right:0;top:26px;z-index:40;transform:translateY(-300%);transition:transform .22s;background:#ececec}
 html.dark .window.winfull .titlebar{background:#2b2b2d}
 html.mb-peek .window.winfull .titlebar{transform:none}
+
+/* =====================================================================================
+   LIQUID GLASS v4: thicker, brighter, more physical glass for the whole OS
+   - edge thickness lighting (top/bottom/side rims), inner volume glow, vertical tint gradient
+   - stronger backdrop vibrancy, layered contact + ambient shadows
+   - interactive specular: the glass under the pointer catches light (js/glass.js sets --mx/--my/--spec)
+   ===================================================================================== */
+@property --spec{syntax:"<number>";inherits:false;initial-value:0}
+:root{--glass-sat:195%;--lg-ring:rgba(0,0,0,.17);--lg-rim:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.5)}
+html.dark{--lg-ring:rgba(0,0,0,.6);--lg-rim:rgba(255,255,255,.62);--lg-rim2:rgba(255,255,255,.28)}
+
+.glass{
+  border-color:rgba(255,255,255,.2);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(1.07);
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(1.07);
+  box-shadow:0 0 0 .5px var(--lg-ring),0 1px 2px rgba(0,0,0,.08),0 16px 38px rgba(0,0,0,.2),0 4px 10px rgba(0,0,0,.08);
+}
+html.bd-refr .glass.bd-lens{
+  -webkit-backdrop-filter:var(--bd-fid) blur(var(--glass-blur,8px)) saturate(var(--glass-sat,1.95)) brightness(1.07)!important;
+  backdrop-filter:var(--bd-fid) blur(var(--glass-blur,8px)) saturate(var(--glass-sat,1.95)) brightness(1.07)!important;
+}
+/* edge thickness: a bright lip on every side (strongest top), a soft glow of volume inside */
+.glass::before{
+  box-shadow:
+    inset 0 1.5px 1px -.5px var(--lg-rim),
+    inset 0 -1.5px 1px -.5px var(--lg-rim2),
+    inset 1.5px 0 1px -1px var(--lg-rim2),
+    inset -1.5px 0 1px -1px var(--lg-rim2),
+    inset 0 0 26px rgba(255,255,255,.11);
+}
+/* specular rim: bright at the lit top-left and the bounce-lit bottom-right corners, clear between */
+.glass::after{
+  padding:1.5px;
+  background:linear-gradient(125deg,rgba(255,255,255,1) 0%,rgba(255,255,255,.14) 22%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 60%,rgba(255,255,255,.2) 78%,rgba(255,255,255,.92) 100%);
+}
+:where(.glass)>.glass-tint{
+  transition:--spec .35s ease-out;
+  background:
+    radial-gradient(240px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(.4*var(--spec))),rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,rgba(var(--glass-tint-rgb),calc(var(--glass-alpha) + .09)) 0%,rgba(var(--glass-tint-rgb),calc(var(--glass-alpha) - .04)) 100%);
+}
+.window.glass:not(.gamewin){box-shadow:0 0 0 .5px var(--lg-ring),0 2px 4px rgba(0,0,0,.08),0 26px 64px rgba(0,0,0,.28),0 8px 20px rgba(0,0,0,.12)}
+.window.inactive.glass:not(.gamewin){box-shadow:0 0 0 .5px var(--lg-ring),0 12px 34px rgba(0,0,0,.17)}
+
+/* ---------- DOCK: a thick clear slab of glass ---------- */
+#dock{
+  --dock-blur:calc(4px + 10px * var(--dock-gt));
+  border-radius:30px;padding:9px 14px;gap:7px;
+  border:1px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(var(--dock-blur)) saturate(205%) brightness(1.12) contrast(1.05);
+  backdrop-filter:blur(var(--dock-blur)) saturate(205%) brightness(1.12) contrast(1.05);
+  box-shadow:
+    0 0 0 .5px var(--lg-ring),
+    0 2px 3px rgba(0,0,0,.1),
+    0 20px 32px -8px rgba(0,0,0,.36),
+    0 44px 60px -24px rgba(0,0,0,.3),
+    0 0 46px rgba(255,255,255,.09);
+}
+html.bd-refr #dock.glass.bd-lens{
+  -webkit-backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(205%) brightness(1.12) contrast(1.05)!important;
+  backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(205%) brightness(1.12) contrast(1.05)!important;
+}
+#dock::before{
+  box-shadow:
+    inset 0 2px 1px -1px rgba(255,255,255,1),
+    inset 0 -2px 2px -1px rgba(255,255,255,.6),
+    inset 2px 0 2px -2px rgba(255,255,255,.7),
+    inset -2px 0 2px -2px rgba(255,255,255,.7),
+    inset 0 12px 20px -10px rgba(255,255,255,.4),
+    inset 0 -16px 24px -12px rgba(255,255,255,.3),
+    inset 0 0 34px rgba(255,255,255,.1);
+}
+#dock::after{
+  opacity:.95;padding:2px;
+  background:linear-gradient(118deg,rgba(255,255,255,1) 0%,rgba(255,255,255,.16) 20%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 58%,rgba(255,255,255,.22) 80%,rgba(255,255,255,1) 100%);
+}
+#dock>.glass-tint{
+  background:
+    radial-gradient(300px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(.36*var(--spec))),rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,rgba(255,255,255,calc(.34 + .3 * var(--dock-gt))) 0%,rgba(255,255,255,calc(.1 + .3 * var(--dock-gt))) 52%,rgba(255,255,255,calc(.2 + .3 * var(--dock-gt))) 100%);
+}
+/* a travelling highlight along the top edge, and a caustic glow along the bottom edge, both follow the pointer */
+#dock>.dock-sheen::before{
+  height:60%;
+  background:
+    radial-gradient(320px 2.5px at var(--sx) 0,rgba(255,255,255,1),rgba(255,255,255,0) 100%),
+    radial-gradient(200px 48px at var(--sx) 0,rgba(255,255,255,.72),rgba(255,255,255,0) 100%),
+    linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 70%);
+}
+#dock>.dock-sheen::after{
+  height:58%;
+  background:
+    radial-gradient(46% 100% at var(--sx) 100%,rgba(255,255,255,.62),rgba(255,255,255,0) 78%),
+    radial-gradient(90% 60% at 50% 100%,rgba(255,255,255,.26),rgba(255,255,255,0) 80%);
+}
+.dock-sep{border-left:1px solid rgba(255,255,255,.55);box-shadow:1px 0 0 rgba(0,0,0,.12);margin:6px 5px 7px}
+/* each icon blooms a little light into the glass under it */
+.dock-item::before{content:"";position:absolute;left:-14%;right:-14%;top:-10%;bottom:-18%;border-radius:50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.7),rgba(255,255,255,0) 100%);opacity:0;transition:opacity .22s}
+.dock-item:hover::before,.dock-item.hov::before,.dock-item.mag::before{opacity:.75}
+.dock-item.run .dot{box-shadow:0 0 6px 1px rgba(255,255,255,.9),0 0 0 .5px rgba(255,255,255,.7)}
+.dock-item .tip{border-radius:12px;padding:5px 12px;font-weight:500}
