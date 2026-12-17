@@ -7,7 +7,11 @@ const GW=window.GameWin={games:{}};
 const ALLOW="fullscreen; pointer-lock; autoplay; gamepad";
 GW.register=function(g){
   GW.games[g.id]=g;
-  WM.register({id:g.id,name:g.name,w:g.w||1000,h:g.h||608,toolbar:true,cat:"Games",
+  const GW_W=g.w||1000,GW_CT=28; /* classic macOS look: 28px title bar, the game fills the whole window (16:9 content, so no black bars) */
+  WM.register({id:g.id,name:g.name,w:GW_W,h:Math.round(GW_W*9/16)+GW_CT,aspect:16/9,chromeTop:GW_CT,cls:"gamewin",cat:"Games",
+  menus:(w,base)=>({__order:["File","View","Window","Help"],
+    File:[{label:"Close Window",fn:()=>WM.close(w),key:"\u2318W"}],
+    View:[{label:document.fullscreenElement?"Exit Full Screen":"Enter Full Screen",fn:()=>w.gw&&w.gw.toggleFullscreen(),key:"\u2303\u2318F"},"-",{label:"Reload "+g.name,fn:()=>w.gw&&w.gw.reload&&w.gw.reload()}]}),
   mount(w){
     w.body.style.cssText="flex-direction:column;background:#000;position:relative;overflow:hidden";
     const hint=h("div",{class:"doom-hint"},g.hint||"Click to play \u00B7 Esc releases the mouse");
@@ -20,6 +24,7 @@ GW.register=function(g){
     new ResizeObserver(fit).observe(stage);
     function toggleFs(){if(document.fullscreenElement){document.exitFullscreen();return;}(stage.requestFullscreen||stage.webkitRequestFullscreen).call(stage);}
     w.gw={mode:"",frame:null,reason:"",installed:()=>!g.file||ok,toggleFullscreen:toggleFs,game:g};
+    w.gw.reload=()=>load(w.gw.mode||"direct");
     if(g.alias)w[g.alias]=w.gw;
     let ok=!g.file;
     async function frameable(){try{const r=await fetch(g.url,{cache:"no-store"});const xf=(r.headers.get("x-frame-options")||"").toLowerCase(),csp=r.headers.get("content-security-policy")||"";

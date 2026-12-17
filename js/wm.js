@@ -36,7 +36,7 @@ function create(def,opts){
   const W=Math.min(def.w||720,vw-24), H=Math.min(def.h||480,vh-MB-dockH()-10);
   const n=(cascade++%6);
   const left=Math.max(8,Math.round((vw-W)/2+(n-2)*26)), top=Math.max(MB+6,Math.round((vh-H)/2-24+(n-2)*22));
-  const el=h("div",{class:"window "+(def.frameless?"frameless":"glass"),"data-app":def.id,style:"left:"+left+"px;top:"+top+"px;width:"+W+"px;height:"+H+"px;z-index:"+(++zTop)});
+  const el=h("div",{class:"window "+(def.frameless?"frameless":"glass")+(def.cls?" "+def.cls:""),"data-app":def.id,style:"left:"+left+"px;top:"+top+"px;width:"+W+"px;height:"+H+"px;z-index:"+(++zTop)});
   const lights=h("div",{class:"lights"},h("i",{class:"c",title:"Close"}),h("i",{class:"m",title:"Minimize"}),h("i",{class:"z",title:"Zoom"}));
   const title=h("div",{class:"title"},def.name);
   const tools=h("div",{class:"tb-tools"});
