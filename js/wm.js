@@ -58,7 +58,7 @@ function wireWindow(w){
   el.addEventListener("pointerdown",()=>focus(w),true);
   $(".lights .c",el).addEventListener("click",e=>{e.stopPropagation();close(w);});
   $(".lights .m",el).addEventListener("click",e=>{e.stopPropagation();minimize(w);});
-  $(".lights .z",el).addEventListener("click",e=>{e.stopPropagation();zoom(w);});
+  $(".lights .z",el).addEventListener("click",e=>{e.stopPropagation();if(w.def.greenFull&&!e.altKey)setFull(w,!w.fullscreen);else zoom(w);});
   tb.addEventListener("dblclick",e=>{if(e.target.closest("button,input,.lights,.seg,select"))return;zoom(w);});
   /* ---- drag: title bar, any empty toolbar area, Safari's tab-bar gaps. Edge tiling with a glass preview. ---- */
   const NODRAG="button,input,select,.lights,textarea,a,.sf-tab,.seg,[data-nodrag],.sf-pill .ib";
@@ -108,11 +108,11 @@ function wireWindow(w){
     r.addEventListener("pointermove",mv);r.addEventListener("pointerup",up);r.addEventListener("pointercancel",up);
   }));
 }
-const EDGE=10;let tp=null;
+const EDGE=14;let tp=null;
 function area(){const t=MB+6,b=innerHeight-dockH()-6;return {t:t,b:b,h:b-t};}
 function tileRect(m,w){const a=area(),vw=innerWidth,hw=Math.floor((vw-18)/2);
   const r=m==="l"?{l:6,t:a.t,w:hw,h:a.h}:m==="r"?{l:12+hw,t:a.t,w:hw,h:a.h}:{l:8,t:a.t,w:vw-16,h:a.h};
-  if(w&&w.def.aspect){const A=typeof w.def.aspect==="function"?w.def.aspect():w.def.aspect,CT=w.def.chromeTop||0,hh=Math.min(r.h-CT,r.w/A),ww=hh*A;return {l:Math.round(r.l+(r.w-ww)/2),t:Math.round(r.t+(r.h-(hh+CT))/2),w:Math.round(ww),h:Math.round(hh+CT)};}
+  if(w&&w.def.aspect&&!w.def.freeTile){const A=typeof w.def.aspect==="function"?w.def.aspect():w.def.aspect,CT=w.def.chromeTop||0,hh=Math.min(r.h-CT,r.w/A),ww=hh*A;return {l:Math.round(r.l+(r.w-ww)/2),t:Math.round(r.t+(r.h-(hh+CT))/2),w:Math.round(ww),h:Math.round(hh+CT)};}
   return r;}
 function showTile(w,m){
   if(!m){if(tp){tp.style.opacity="0";}return;}
@@ -129,18 +129,59 @@ function tile(w,m,prev){
   el.classList.add("max");el.style.left=r.l+"px";el.style.top=r.t+"px";el.style.width=r.w+"px";el.style.height=r.h+"px";w.maxed=true;w.tiled=m;
   const f=()=>{Glass.sync(el);w.onresize&&w.onresize();};[60,130,250].forEach(ms=>setTimeout(f,ms));
 }
+
+/* ---- Real full screen (green button on games): the window covers the whole screen, the browser goes full screen too,
+   the menu bar and dock slide away; move the mouse to the top / bottom edge to bring them back. ---- */
+let zonesOn=false;
+function ensureZones(){
+  if(zonesOn)return;zonesOn=true;const R=document.documentElement;
+  const z=document.createElement("div");z.id="mb-zone";document.body.append(z);
+  z.addEventListener("pointerenter",()=>R.classList.add("mb-peek"));
+  document.addEventListener("pointermove",e=>{
+    if(!R.classList.contains("gw-full"))return;
+    if(R.classList.contains("mb-peek")&&e.clientY>70)R.classList.remove("mb-peek");
+    if(R.classList.contains("dock-peek")&&e.clientY<innerHeight-140)R.classList.remove("dock-peek");
+  },true);
+  const dz=document.getElementById("dock-zone");
+  if(dz)dz.addEventListener("pointerleave",()=>setTimeout(()=>{const dw=document.getElementById("dock-wrap");if(R.classList.contains("gw-full")&&!(dw&&dw.matches(":hover"))&&!dz.matches(":hover"))R.classList.remove("dock-peek");},450));
+  z.addEventListener("pointerleave",()=>setTimeout(()=>{const mb=document.getElementById("menubar");if(!(mb&&mb.matches(":hover"))&&!z.matches(":hover"))R.classList.remove("mb-peek");},450));
+}
+function setFull(w,on){
+  on=!!on;if(!!w.fullscreen===on)return;
+  const d=document,R=d.documentElement;
+  if(on){
+    w.fullscreen=true;w.el.classList.add("winfull");R.classList.add("gw-full");ensureZones();
+    const f=R.requestFullscreen||R.webkitRequestFullscreen;
+    w.fsBrowser=!!f&&!(d.fullscreenElement||d.webkitFullscreenElement);
+    if(w.fsBrowser){try{const p=f.call(R,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>{w.fsBrowser=false;});}catch(e){w.fsBrowser=false;}}
+  }else{
+    w.fullscreen=false;w.el.classList.remove("winfull");
+    if(![...wins.values()].some(o=>o.fullscreen))R.classList.remove("gw-full","mb-peek","dock-peek");
+    if(w.fsBrowser&&(d.fullscreenElement||d.webkitFullscreenElement)){try{(d.exitFullscreen||d.webkitExitFullscreen).call(d);}catch(e){}}
+    w.fsBrowser=false;
+  }
+  w.onresize&&w.onresize();[80,260].forEach(ms=>setTimeout(()=>{w.onresize&&w.onresize();},ms));
+  emit("change");
+}
+["fullscreenchange","webkitfullscreenchange"].forEach(ev=>document.addEventListener(ev,()=>{
+  if(document.fullscreenElement||document.webkitFullscreenElement)return;
+  wins.forEach(w=>{if(w.fullscreen&&w.fsBrowser)setFull(w,false);});
+}));
 function focus(w){
   if(!w||w.el.classList.contains("hidden"))return;
+  wins.forEach(o=>{if(o!==w&&o.fullscreen)setFull(o,false);});
   wins.forEach(o=>o.el.classList.toggle("inactive",o!==w));
   w.el.style.zIndex=++zTop; focused=w; w.onfocus&&w.onfocus(); emit("focus",w);
 }
 function close(w){
   if(w.onclose&&w.onclose()===false)return;
+  if(w.fullscreen)setFull(w,false);
   w.el.style.transition="transform .16s,opacity .16s";w.el.style.transform="scale(.92)";w.el.style.opacity="0";
   setTimeout(()=>{w.el.remove();wins.delete(w.key);if(focused===w){focused=null;const top=[...wins.values()].filter(x=>!x.minimized).sort((a,b)=>(+b.el.style.zIndex)-(+a.el.style.zIndex))[0];if(top)focus(top);else emit("focus",null);}emit("change");},160);
 }
 function minimize(w){
   if(w.minimized)return;
+  if(w.fullscreen)setFull(w,false);
   const di=document.querySelector('.dock-item[data-app="'+w.id+'"]');
   const r=w.el.getBoundingClientRect(), t=di?di.getBoundingClientRect():{left:innerWidth/2,top:innerHeight,width:40,height:40};
   const dx=t.left+t.width/2-(r.left+r.width/2), dy=t.top+t.height/2-(r.top+r.height/2);
@@ -164,7 +205,7 @@ function zoom(w){
 }
 function setTitle(w,t){const te=$(".title",w.tb);if(te)te.textContent=t;w.def.title=t;}
 function spawn(id,opts){const def=apps[id];if(!def)return null;return create(def,Object.assign({},opts||{},{spawn:true}));}
-const api={spawn,tile:(w,m)=>tile(w,m),apps,wins,register,open,focus,close,minimize,restore,zoom,setTitle,on:(ev,f)=>listeners[ev].push(f),get focused(){return focused;},
+const api={fullscreen:(w,on)=>setFull(w,on===undefined?!w.fullscreen:on),spawn,tile:(w,m)=>tile(w,m),apps,wins,register,open,focus,close,minimize,restore,zoom,setTitle,on:(ev,f)=>listeners[ev].push(f),get focused(){return focused;},
   list:()=>[...wins.values()],byApp:id=>[...wins.values()].filter(w=>w.id===id)};
 window.clear=el=>{Array.from(el.childNodes).forEach(n=>{if(!(n.classList&&(n.classList.contains("glass-bg")||n.classList.contains("glass-tint"))))n.remove();});};
 window.WM=api;window.$=$;window.$$=$$;window.h=h;window.Store=Store;window.esc=esc;

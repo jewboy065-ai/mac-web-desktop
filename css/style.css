@@ -1729,3 +1729,19 @@ html.dark .window.gamewin .titlebar{border-bottom-color:rgba(0,0,0,.6)}
 .window.gamewin.inactive .titlebar .title{opacity:.5}
 .window.gamewin .win-body,.window.gamewin.max .win-body{margin:0;border-radius:0 0 10px 10px;box-shadow:none;background:#000}
 .window.gamewin .sr-stage{background:#000}.window.gamewin .sr-frame{background:#000}
+
+/* ===== Full screen windows + dock/menu bar reveal ===== */
+html.autohide.dock-peek #dock-wrap{transform:none}
+html.gw-full #dock-wrap{transform:translateY(calc(100% + 16px));transition:transform .25s}
+html.gw-full.dock-peek #dock-wrap{transform:none}
+html.gw-full #dock-zone{height:10px}
+html.gw-full #menubar{transform:translateY(-110%);transition:transform .22s}
+html.gw-full.mb-peek #menubar{transform:none}
+#mb-zone{position:fixed;left:0;right:0;top:0;height:6px;z-index:5100;display:none}
+html.gw-full #mb-zone{display:block}
+.window.winfull{left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;border-radius:0!important;z-index:3500!important;box-shadow:none!important;animation:none!important;transition:none!important}
+.window.winfull .rz{display:none}
+.window.winfull .win-body,.window.gamewin.winfull .win-body{border-radius:0!important}
+.window.winfull .titlebar{position:absolute;left:0;right:0;top:26px;z-index:40;transform:translateY(-300%);transition:transform .22s;background:#ececec}
+html.dark .window.winfull .titlebar{background:#2b2b2d}
+html.mb-peek .window.winfull .titlebar{transform:none}
