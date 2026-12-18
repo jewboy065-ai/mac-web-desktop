@@ -44,41 +44,20 @@ addEventListener("unhandledrejection",e=>add("REJECTED: "+(e.reason&&e.reason.me
 <div id="boot"><div class="orb"></div><div class="bar"><i id="boot-bar"></i></div><small>Click anywhere to skip</small></div>
 
 <noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:40px;z-index:99999">This desktop needs JavaScript.</p></noscript>
-<script src="js/icons.js"></script>
-<script src="js/glass.js"></script>
-<script src="js/wm.js"></script>
-<script src="js/services.js"></script>
-<script src="js/comms.js"></script>
-<script src="js/safari.js"></script>
-<script src="js/apps.js"></script>
-<script src="js/apps2.js"></script>
-<script src="js/account.js"></script>
-<script src="js/qr.js"></script>
-<script src="js/link.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/music.js"></script>
-<script src="js/spotify.js"></script>
-<script src="js/siri.js"></script>
-<script src="js/minecraft.js"></script>
-<script src="js/cc.js"></script>
-<script src="js/iphone.js"></script>
-<script src="js/doom.js"></script>
-<script src="js/chess.js"></script>
-<script src="js/gamewin.js"></script>
-<script src="js/arcade.js"></script>
-<script src="js/melon.js"></script>
-<script src="js/peopleplayground.js"></script>
-<script src="js/deltarune.js"></script>
-<script src="js/moregames.js"></script>
-<script src="js/webproxy.js"></script>
-<script src="js/discord.js"></script>
-<script src="js/apps3.js"></script>
-<script src="js/apps4.js"></script>
-<script src="js/apps5.js"></script>
-<script src="js/vm.js"></script>
-<script src="js/appleweb.js"></script>
-<script src="js/shell.js"></script>
-<script src="js/launchpad.js"></script>
-<script src="js/desktop.js"></script>
+<script>/* Resilient loader: CDNs (Bunny etc.) sometimes drop or half-serve a file. Fetch every script in parallel,
+   retry failures with a cache-busting URL, then run them in the original order. Nothing runs until all have arrived. */
+(function(){
+var L=["js/icons.js","js/glass.js","js/wm.js","js/services.js","js/comms.js","js/safari.js","js/apps.js","js/apps2.js","js/account.js","js/qr.js","js/link.js","js/settings.js","js/music.js","js/spotify.js","js/siri.js","js/minecraft.js","js/cc.js","js/iphone.js","js/doom.js","js/chess.js","js/gamewin.js","js/arcade.js","js/melon.js","js/peopleplayground.js","js/deltarune.js","js/moregames.js","js/webproxy.js","js/discord.js","js/apps3.js","js/apps4.js","js/apps5.js","js/vm.js","js/appleweb.js","js/shell.js","js/launchpad.js","js/desktop.js"];
+var boot=document.getElementById("boot");
+function get(u,n){return fetch(n?u+(u.indexOf("?")<0?"?":"&")+"r="+Date.now():u,{cache:n?"reload":"default"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){if(!t||t.length<20)throw new Error("empty");return t;}).catch(function(e){if(n>=4)throw e;return new Promise(function(ok){setTimeout(ok,300*(n+1)*(n+1));}).then(function(){return get(u,n+1);});});}
+function fail(u,e){var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:999999;background:#111;color:#fff;font:15px system-ui;display:grid;place-items:center;text-align:center;padding:30px";d.innerHTML="<div><b style='font-size:20px'>The desktop didn\u2019t finish loading</b><p style='opacity:.7'>"+u+" could not be fetched ("+e.message+").<br>The CDN may be refreshing. Try again.</p><button style='padding:9px 22px;border:0;border-radius:10px;font-size:15px' onclick=\"location.reload()\">Reload</button></div>";document.body.appendChild(d);}
+Promise.all(L.map(function(u){return get(u,0).then(function(t){return{u:u,t:t};},function(e){e.u=u;throw e;});})).then(function(all){
+  all.forEach(function(o){var s=document.createElement("script");s.text=o.t+"\n//# sourceURL="+o.u;document.head.appendChild(s);s.remove();});
+  /* the real load event may already have fired; our scripts listen for it, so replay it once */
+  if(document.readyState==="complete")window.dispatchEvent(new Event("load"));
+  else addEventListener("load",function(){},{once:true});
+}).catch(function(e){fail(e.u||"a file",e);});
+})();
+</script>
 </body>
 </html>
