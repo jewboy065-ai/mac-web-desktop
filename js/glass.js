@@ -54,13 +54,33 @@ function layoutWp(){
   s.setProperty("--wp-x",((vw-W)/2).toFixed(1)+"px");s.setProperty("--wp-y",((vh-H)*.5).toFixed(1)+"px");
 }
 
+/* Refraction profile via Snell's law over a convex-squircle bezel.
+   Technique adapted from archisvaze/liquid-glass (MIT). Returns samples 0..1 where
+   index 0 is the outer edge (strongest bend) and the last is the flat interior (none). */
+const _prof={};
+function refractionProfile(thick,bezel,ior,S=48){
+  const key=thick+"|"+bezel+"|"+ior; if(_prof[key])return _prof[key];
+  const surf=x=>Math.pow(1-Math.pow(1-x,4),.25), eta=1/ior, out=[];
+  for(let i=0;i<S;i++){
+    const x=i/S,y=surf(x),dx=1e-4,d=(surf(x+dx)-y)/dx,m=Math.hypot(d,1),nx=-d/m,ny=-1/m;
+    const dot=ny,kk=1-eta*eta*(1-dot*dot);
+    if(kk<0){out.push(0);continue;}
+    const sq=Math.sqrt(kk),rx=-(eta*dot+sq)*nx,ry=eta-(eta*dot+sq)*ny;
+    out.push(rx*((y*bezel+thick)/ry));
+  }
+  const mx=Math.max(1e-6,...out.map(Math.abs));
+  return _prof[key]=out.map(v=>Math.abs(v)/mx);
+}
+function profAt(pr,t){const f=Math.min(.999,Math.max(0,t))*(pr.length-1),i=Math.floor(f);return pr[i]+(pr[Math.min(pr.length-1,i+1)]-pr[i])*(f-i);}
+
 /* lens displacement map for a w×h rounded rect: vectors point inward near the edge */
 function lensMap(w,h,r,dock){
-  const key=w+"x"+h+"x"+r+(dock?"d":"");
+  const key="s"+w+"x"+h+"x"+r+(dock?"d":"");
   if(mapCache.has(key)) return mapCache.get(key);
   const k=(w*h>140000)?.5:1, cw=Math.max(2,Math.round(w*k)), ch=Math.max(2,Math.round(h*k));
   const c=document.createElement("canvas"); c.width=cw; c.height=ch;
   const g=c.getContext("2d"), img=g.createImageData(cw,ch), d=img.data;
+  const pr=refractionProfile(dock?26:30,dock?40:34,dock?2.4:1.9);
   const rr=Math.min(r*k,Math.min(cw,ch)/2), b=dock?Math.min(Math.min(cw,ch)*.5,34*k):Math.min(34*k,Math.min(cw,ch)*.4);
   const hx=cw/2, hy=ch/2, ex=hx-rr, ey=hy-rr;
   for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
@@ -70,7 +90,7 @@ function lensMap(w,h,r,dock){
     else if(qx>qy){sd=qx-rr;nx=Math.sign(px);ny=0;} else {sd=qy-rr;nx=0;ny=Math.sign(py);}
     const depth=-sd, i=(y*cw+x)*4;
     let vx=0,vy=0;
-    if(depth>=0&&depth<b){let f=dock?Math.pow(1-depth/b,2.7):Math.pow(1-depth/b,2.2);if(dock){const end=Math.max(0,Math.min(1,(Math.abs(px)-(hx-64*k))/(64*k)));f=Math.min(1,f*(1+1.1*end*end));}vx=-nx*f;vy=-ny*f;}
+    if(depth>=0&&depth<b){let f=profAt(pr,depth/b);if(dock){const end=Math.max(0,Math.min(1,(Math.abs(px)-(hx-64*k))/(64*k)));f=Math.min(1,f*(1+1.1*end*end));}vx=-nx*f;vy=-ny*f;}
     d[i]=Math.round(128+127*vx);d[i+1]=Math.round(128+127*vy);d[i+2]=128;d[i+3]=255;
   }
   g.putImageData(img,0,0);
