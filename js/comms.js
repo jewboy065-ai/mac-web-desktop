@@ -240,30 +240,58 @@ WM.register({id:"messages",name:"Messages",w:860,h:560,mount(w,opts){
   render();setTimeout(()=>inp.focus(),50);
 }});
 
-/* ---------- FaceTime app ---------- */
-WM.register({id:"facetime",name:"FaceTime",w:780,h:520,mount(w){
-  const friend=h("input",{class:"input",placeholder:"Friend's ID",style:"text-align:center;font-size:16px",autocomplete:"off"});
-  const vbtn=h("button",{class:"btn green",style:"padding:9px 18px",onclick:()=>C.startCall(friend.value,"video"),html:Icons.sym("video",17,1.6)+" &nbsp;Video Call"});
-  friend.addEventListener("keydown",e=>{if(e.key==="Enter")C.startCall(friend.value,"video");});
-  const recent=h("div",{class:"scroll",style:"flex:1;overflow:auto"});
-  const side=h("div",{class:"sidebar",style:"width:230px"},C.myIdField(),h("h5",null,"Recents"),recent);
-  const home=h("div",{class:"ft-home"},
-    h("div",{html:Icons.app("facetime"),style:"width:88px;height:88px"}),h("div",{class:"ft-hero"},"FaceTime"),
-    h("div",{class:"muted",style:"max-width:360px"},"Call a friend over an encrypted peer-to-peer connection. Share your ID, enter theirs, and both keep this page open."),
-    h("div",{class:"ft-card glass"},friend,h("div",{style:"height:10px"}),vbtn));
-  const stageHost=h("div",{style:"position:absolute;inset:0;display:none"});
-  const main=h("div",{class:"pane"},home,stageHost);
+/* ---------- FaceTime app (Tahoe-style: call tiles on the left, live camera on the right) ---------- */
+WM.register({id:"facetime",name:"FaceTime",w:860,h:540,mount(w){
+  w.el.classList.add("ft-win");
+  let filter="Calls",cam=null;
+  const hue=id=>{let n=0;for(const ch of id||"")n=(n*31+ch.charCodeAt(0))%360;return n;};
+  const friend=h("input",{class:"input",placeholder:"Friend's ID",autocomplete:"off"});
+  const go=()=>{const v=friend.value.trim();if(v){pop.classList.remove("show");C.startCall(v,"video");}};
+  friend.addEventListener("keydown",e=>{if(e.key==="Enter")go();if(e.key==="Escape")pop.classList.remove("show");});
+  const pop=h("div",{class:"ft-pop glass"},h("div",{class:"ft-pop-t"},"New FaceTime"),friend,h("button",{class:"ft-go",onclick:go},"Start Video Call"));
+  const newBtn=h("button",{class:"ft-new",html:Icons.sym("video",16,1.8)+"<span>New Call</span>",onclick:()=>{pop.classList.toggle("show");if(pop.classList.contains("show"))setTimeout(()=>friend.focus(),30);}});
+  const grid=h("div",{class:"ft-grid"});
+  const menu=h("div",{class:"ft-menu glass"});
+  ["Calls","Missed","Video"].forEach(n=>menu.append(h("div",{class:"ft-mi","data-f":n,onclick:()=>{filter=n;menu.classList.remove("show");renderRecent();}},h("i",null,"\u2713"),n)));
+  const filt=h("button",{class:"ft-filter",title:"Filter",html:'<svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 2h14M3.500 7h9M6 12h4"/></svg>',onclick:e=>{e.stopPropagation();menu.classList.toggle("show");}});
+  const side=h("div",{class:"ft-side"},h("div",{class:"ft-sidehead"},C.myIdField(),filt),menu,grid,h("div",{class:"ft-foot"},newBtn),pop);
+  const video=h("video",{class:"ft-self",autoplay:true,muted:true,playsinline:true});video.muted=true;
+  const msg=h("div",{class:"ft-msg"},h("div",{html:Icons.app("facetime"),style:"width:76px;height:76px;margin:0 auto 12px"}),h("b",null,"FaceTime"),h("div",null,"Allow camera access to see yourself here."));
+  const stageHost=h("div",{style:"position:absolute;inset:0;display:none;z-index:5"});
+  const main=h("div",{class:"ft-main"},video,msg,stageHost);
   w.body.append(side,main);
+  w.body.classList.add("ft-body");
+  async function startCam(){
+    if(cam||(C.call&&C.call.kind==="video"))return;
+    try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});
+      if(!w.el.isConnected){cam.getTracks().forEach(t=>t.stop());cam=null;return;}video.srcObject=cam;msg.style.display="none";video.style.display="";}
+    catch(e){video.style.display="none";msg.style.display="";}
+  }
+  function stopCam(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;}video.srcObject=null;}
+  function renderRecent(){
+    grid.innerHTML="";
+    $$(".ft-mi",menu).forEach(m=>m.classList.toggle("on",m.dataset.f===filter));
+    let r=C.calls.filter(c=>c.kind==="video");
+    if(filter==="Missed")r=r.filter(c=>/Missed/.test(c.result));
+    if(!r.length){grid.append(h("div",{class:"empty",style:"grid-column:1/-1;font-size:12px"},filter==="Missed"?"No missed calls":"No recent video calls"));return;}
+    r.slice(0,14).forEach(c=>{
+      const missed=/Missed/.test(c.result),t=new Date(c.ts);
+      const when=Date.now()-c.ts<864e5&&t.getDate()===new Date().getDate()?t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"Yesterday";
+      grid.append(h("div",{class:"ft-tile",style:"--hu:"+hue(c.peer),onclick:()=>{friend.value=c.peer;C.startCall(c.peer,"video");}},
+        h("div",{class:"ft-tn"+(missed?" miss":"")},c.peer),
+        h("div",{class:"ft-ta",style:"background:linear-gradient(135deg,hsl(var(--hu) 55% 62%),hsl(calc(var(--hu) + 40) 55% 45%))"},initials(c.peer)),
+        h("div",{class:"ft-tm"},h("span",null,(c.dir==="in"?"\u2199 ":"\u2197 ")+"Video"+(c.dur?" \u00B7 "+C.fmt(c.dur):""),h("br"),when),h("i",{html:Icons.sym("video",13,1.6)}))));
+    });
+  }
   let cv=null;
-  function renderRecent(){recent.innerHTML="";const r=C.calls.filter(c=>c.kind==="video");if(!r.length)recent.append(h("div",{class:"empty",style:"font-size:12px"},"No recent video calls"));
-    r.slice(0,12).forEach(c=>recent.append(h("div",{class:"cv-it",onclick:()=>{friend.value=c.peer;}},h("div",{class:"avatar"},initials(c.peer)),h("div",{class:"meta"},h("b",{style:c.result==="Missed call"?"color:var(--red)":""},c.peer),h("span",{class:"muted"},(c.dir==="in"?"Incoming · ":"Outgoing · ")+c.result+(c.dur?" · "+C.fmt(c.dur):""))))));}
   function sync(){
     const c=C.call;
-    if(c&&c.kind==="video"){if(!cv){cv=callView(w,"video");stageHost.innerHTML="";stageHost.append(cv.el);}stageHost.style.display="block";cv.update();}
-    else{stageHost.style.display="none";cv=null;stageHost.innerHTML="";}
-    renderRecent();
-    if(c&&c.kind==="audio")vbtn.disabled=true;else vbtn.disabled=false;
+    if(c&&c.kind==="video"){stopCam();if(!cv){cv=callView(w,"video");stageHost.innerHTML="";stageHost.append(cv.el);}stageHost.style.display="block";cv.update();}
+    else{stageHost.style.display="none";cv=null;stageHost.innerHTML="";startCam();}
+    renderRecent();newBtn.disabled=!!(c&&c.kind==="audio");
   }
+  document.addEventListener("click",e=>{if(!w.el.isConnected)return;if(!menu.contains(e.target)&&e.target!==filt)menu.classList.remove("show");if(!pop.contains(e.target)&&!newBtn.contains(e.target))pop.classList.remove("show");});
+  w.onclose=()=>{stopCam();};
   const f=()=>{if(!w.el.isConnected)return;sync();};
   on("call",f);on("tick",()=>{if(cv&&w.el.isConnected)cv.update();});sync();
 }});
