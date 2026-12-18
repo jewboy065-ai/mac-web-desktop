@@ -9,6 +9,7 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { bootstrap } from "@mercuryworkshop/proxy-bootstrap";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { melonMirror } from "./lib/melon-mirror.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3030;
@@ -177,6 +178,8 @@ app.use("/games", (req, res, next) => {
   }
   next();
 });
+// Melon Sandbox (official build): fetched from the publisher on first use, cached on disk, served from this site (see lib/melon-mirror.mjs)
+app.use("/melon-sandbox", melonMirror());
 for (const dir of ["css", "js", "assets", "games"]) app.use("/" + dir, express.static(path.join(root, dir)));
 
 const server = http.createServer(app);

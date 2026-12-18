@@ -1,2 +1,3 @@
-/* Melon Playground: Unity WebGL build bundled in games/melon/ (opened in the shared GameWin window). */
-GameWin.register({id:"melonplayground",name:"Melon Playground",file:"games/melon/index.html",hint:"Mouse to place and drag items · first load can be slow",w:1000,h:608});
+/* Melon Sandbox (the official build): the site's server fetches it from the publisher on the first play and caches it
+   (server route /melon-sandbox, lib/melon-mirror.mjs). The first load downloads the game, so it takes a while. */
+GameWin.register({id:"melonplayground",name:"Melon Sandbox",file:"melon-sandbox/index.html",hint:"Needs the site's server \u00b7 first load downloads the game",w:1000,h:608});
