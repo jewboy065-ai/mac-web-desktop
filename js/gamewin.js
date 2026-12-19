@@ -59,18 +59,20 @@ GW.register=function(g){
     w.gw.suspend=async()=>{await flushSave(w);w.gw.suspended=true;if(fr){try{fr.src="about:blank";}catch(e){}fr.remove();fr=null;w.gw.frame=null;}sus.style.display="flex";};
     suspendOthers(w);
     if(g.alias)w[g.alias]=w.gw;
-    let ok=!g.file;
+    let ok=!g.file,ct='';
     async function frameable(){try{const r=await fetch(g.url,{cache:"no-store"});const xf=(r.headers.get("x-frame-options")||"").toLowerCase(),csp=r.headers.get("content-security-policy")||"";
       if(xf&&xf!=="allowall")return "X-Frame-Options: "+xf;if(/frame-ancestors/i.test(csp)&&!/frame-ancestors[^;]*\*/i.test(csp))return "CSP "+(csp.match(/frame-ancestors[^;]*/i)||[""])[0];}catch(e){}return "";}
     async function load(m){
-      if(fr){fr.remove();fr=null;}let src=g.file||g.url;
+      if(fr){fr.remove();fr=null;}let src=(g.remote&&g.url===g.remote)?g.remote:(g.file||g.url);
       if(m==="proxy"&&!g.file){try{await SafariProxy.check();}catch(e){}
         if(SafariProxy.state&&SafariProxy.state.ok)src=(SafariProxy.state.base||location.origin)+"/"+(SafariProxy.state.frame||"proxy-frame.html")+"?url="+encodeURIComponent(g.url)+"#game";
         else{m="direct";w.gw.reason="proxy server not available, loading directly";}}
       fr=h("iframe",{class:"sr-frame",title:g.name,tabindex:"0",allow:ALLOW,referrerpolicy:"no-referrer",src});
       stage.prepend(fr);w.gw.frame=fr;w.gw.mode=m;mode.textContent=m==="direct"?"Direct":"Proxy";fit();
     }
-    if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ok=r.ok;if(ok)load("direct");else miss.style.display="flex";}).catch(()=>{miss.style.display="flex";});
+    /* g.remote: a server that has the build (e.g. when this copy is a static site with no /melon-sandbox route) */
+    const useRemote=()=>{if(!g.remote){miss.style.display="flex";return;}ok=true;g.url=g.remote;load("direct");};
+    if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ct=r.headers.get("content-type")||"";ok=r.ok&&!/json/.test(ct);if(ok)load("direct");else useRemote();}).catch(useRemote);
     else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":(Store.get("gwMode","direct")==="proxy"?"proxy":"direct"));});
     stage.addEventListener("mousedown",()=>{try{fr&&fr.focus();}catch(e){}hint.classList.add("hide");});
     w.onclose=()=>{flushSave(w).then(()=>{try{if(fr)fr.src="about:blank";}catch(e){}});setTimeout(perfSync,200);};
