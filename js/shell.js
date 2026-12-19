@@ -367,11 +367,21 @@ function dockClick(id,it){
 }
 function setupMagnify(){
   const d=$("#dock");let raf=0,mx=null;
+  let cur=[];
   const apply=()=>{raf=0;
     const items=$$(".dock-item",d),base=OS.dockPx;
-    if(mx==null||!settings.magnify){items.forEach(i=>{i.style.transform="";i.classList.remove("mag");});return;}
-    const sc=[],cx=[];let extra=0;
-    items.forEach(i=>{const r=i.getBoundingClientRect(),w=i.offsetWidth;const c=r.left+r.width/2-parseFloat((i.style.transform.match(/translateX\(([-\d.]+)px/)||[0,0])[1]);cx.push(c);const dist=Math.abs(mx-c),R=(base+6)*3.4;const s=dist<R?1+.6*(Math.cos(dist/R*Math.PI)+1)/2:1;sc.push(s);extra+=(s-1)*w;});
+    if(!settings.magnify){cur=[];items.forEach(i=>{i.style.transform="";i.classList.remove("mag");});return;}
+    if(cur.length!==items.length)cur=items.map(()=>1);
+    /* resting centres come from layout (offsetLeft ignores transforms), so the maths never feeds back into itself */
+    const dl=d.getBoundingClientRect().left+(d.clientLeft||0);
+    const sc=[],cx=[];let extra=0,moving=false;
+    const R=base*2.7,MAXS=1.9;
+    items.forEach((i,q)=>{const w=i.offsetWidth,c=dl+i.offsetLeft+w/2;cx.push(c);
+      let tg=1;if(mx!=null){const x=Math.abs(mx-c)/R;tg=x<1?1+(MAXS-1)*Math.pow((Math.cos(x*Math.PI)+1)/2,1.35):1;}
+      cur[q]+=(tg-cur[q])*(mx==null?.22:.42);if(Math.abs(tg-cur[q])<.004)cur[q]=tg;else moving=true;
+      sc.push(cur[q]);extra+=(cur[q]-1)*w;});
+    if(mx==null&&!moving){cur=[];items.forEach(i=>{i.style.transform="";i.style.removeProperty("--s");i.classList.remove("mag","hov");});return;}
+    if(moving&&!raf)raf=requestAnimationFrame(apply);
     /* Keep the magnified icons inside the viewport: first reduce how far the row spreads sideways (icons overlap a little
        instead), and only if that is not enough scale the magnification itself down. */
     let kk=1;
@@ -395,7 +405,7 @@ function setupMagnify(){
     items.forEach(i=>i.classList.toggle("hov",i===best));
   };
   d.addEventListener("pointermove",e=>{mx=e.clientX;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx",(e.clientX-d.getBoundingClientRect().left)+"px");if(!raf)raf=requestAnimationFrame(apply);});
-  d.addEventListener("pointerleave",()=>{mx=null;items=null;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx","50%");$$(".dock-item",d).forEach(i=>{i.classList.remove("mag","hov");i.style.transform="";});});
+  d.addEventListener("pointerleave",()=>{mx=null;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx","50%");$$(".dock-item",d).forEach(i=>i.classList.remove("hov"));if(!raf)raf=requestAnimationFrame(apply);});
   let items;
 }
 

@@ -1911,3 +1911,51 @@ html.gaming .glass:not(.gamewin),html.gaming #dock,html.gaming #menubar,html.gam
 html.gaming .glass:not(.gamewin) .glass-bg{display:none}
 html.gaming #dock *,html.gaming #menubar *,html.gaming #widgets *{animation:none!important}
 html.gaming .dock-sheen{display:none}
+
+/* ---------- DOCK v5: squarer, clearer glass (less milky), real dark-mode variant ---------- */
+#dock{--dock-blur:calc(3px + 9px * var(--dock-gt));border-radius:22px;padding:7px 12px;gap:6px;
+  border:1px solid rgba(255,255,255,.34);
+  -webkit-backdrop-filter:blur(var(--dock-blur)) saturate(180%) brightness(1.03);backdrop-filter:blur(var(--dock-blur)) saturate(180%) brightness(1.03);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.22),0 12px 26px -6px rgba(0,0,0,.34),0 28px 44px -20px rgba(0,0,0,.28)}
+html.bd-refr #dock.glass.bd-lens{-webkit-backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(180%) brightness(1.03)!important;backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(180%) brightness(1.03)!important}
+#dock::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.2),inset -1px 0 0 rgba(255,255,255,.2),inset 0 0 20px rgba(255,255,255,.07)}
+#dock::after{opacity:.7;padding:1.5px;background:linear-gradient(125deg,rgba(255,255,255,.95),rgba(255,255,255,.1) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.1) 74%,rgba(255,255,255,.85))}
+#dock>.glass-tint{background:
+  radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(.22*var(--spec))),rgba(255,255,255,0) 70%),
+  linear-gradient(180deg,rgba(255,255,255,calc(.2 + .3*var(--dock-gt))),rgba(255,255,255,calc(.05 + .26*var(--dock-gt))))}
+#dock>.dock-sheen::before{height:50%;background:radial-gradient(240px 2px at var(--sx) 0,rgba(255,255,255,.9),rgba(255,255,255,0) 100%),radial-gradient(150px 30px at var(--sx) 0,rgba(255,255,255,.38),rgba(255,255,255,0) 100%),linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+#dock>.dock-sheen::after{height:40%;background:radial-gradient(40% 100% at var(--sx) 100%,rgba(255,255,255,.3),rgba(255,255,255,0) 80%)}
+.dock-sep{border-left:1px solid rgba(255,255,255,.4);box-shadow:none;margin:6px 4px 7px}
+.dock-item{transition:transform .08s ease-out}
+.dock-item::before{left:-8%;right:-8%;top:-6%;bottom:-12%;border-radius:26%;background:radial-gradient(closest-side,rgba(255,255,255,.4),rgba(255,255,255,0));}
+.dock-item:hover::before,.dock-item.hov::before,.dock-item.mag::before{opacity:.5}
+.dock-item.run .dot{box-shadow:0 0 4px rgba(255,255,255,.8)}
+.dock-item img,.dock-item svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28))}
+
+html.dark #dock{border-color:rgba(255,255,255,.16);box-shadow:0 0 0 .5px rgba(0,0,0,.55),0 14px 30px -6px rgba(0,0,0,.6),0 30px 50px -20px rgba(0,0,0,.5);
+  -webkit-backdrop-filter:blur(var(--dock-blur)) saturate(150%) brightness(.8);backdrop-filter:blur(var(--dock-blur)) saturate(150%) brightness(.8)}
+html.dark.bd-refr #dock.glass.bd-lens{-webkit-backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(150%) brightness(.8)!important;backdrop-filter:var(--bd-fid) blur(var(--dock-blur)) saturate(150%) brightness(.8)!important}
+html.dark #dock::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 16px rgba(255,255,255,.04)}
+html.dark #dock::after{opacity:.4}
+html.dark #dock>.glass-tint{background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(.1*var(--spec))),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(60,64,78,calc(.34 + .3*var(--dock-gt))),rgba(28,30,40,calc(.3 + .3*var(--dock-gt))))}
+html.dark #dock>.dock-sheen::before{background:radial-gradient(240px 2px at var(--sx) 0,rgba(255,255,255,.5),rgba(255,255,255,0) 100%),radial-gradient(150px 26px at var(--sx) 0,rgba(255,255,255,.14),rgba(255,255,255,0) 100%)}
+html.dark #dock>.dock-sheen::after{display:none}
+html.dark .dock-sep{border-left-color:rgba(255,255,255,.22)}
+html.dark .dock-item::before{background:radial-gradient(closest-side,rgba(255,255,255,.2),rgba(255,255,255,0))}
+html.dark .dock-item .tip{color:#f5f5f7!important;background:rgba(48,50,60,.9)!important}
+html.dark .dock-item.run .dot{background:#fff}
+
+/* ---- dark mode: surfaces that were hard-coded light ---- */
+html.dark .sidebar{background:rgba(34,36,44,.62);color:var(--fg)}
+html.dark .nt-list{background:rgba(40,42,50,.7)}html.dark .nt-it.sel{background:#ffd60a33}
+html.dark .nt-ed,html.dark .te-ta{color:var(--fg)}
+html.dark .window[data-app=notes] .body,html.dark .window[data-app=textedit] .body{background:rgba(30,30,34,.94)}
+html.dark .ph-view{background:#1c1c20;color:var(--fg)}
+html.dark .st-sug,html.dark .fm-dev{background:#2a2c33;color:var(--fg)}
+html.dark .pv-main{background:#2a2b30}
+html.dark .msg-in input,html.dark .input{background:rgba(255,255,255,.1);color:var(--fg)}
+html.dark .bub.them{background:rgba(255,255,255,.14)}
+html.dark .cv-it:hover{background:rgba(255,255,255,.08)}
+html.dark .empty,html.dark .muted{color:var(--fg2)}
+html.dark .dock-item .tip,html.dark .tip{color:#f5f5f7}
+html.dark .banner{color:#f5f5f7}
