@@ -182,10 +182,11 @@ function callView(w,kind){
   const bMute=h("button",{title:"Mute",onclick:C.toggleMute}),bCam=kind==="video"?h("button",{title:"Camera",onclick:C.toggleCam}):null,bEnd=h("button",{class:"end",title:"End",html:Icons.sym("end",24,1.6),onclick:C.hangup});
   const bAcc=h("button",{class:"end",style:"background:var(--green)",title:"Accept",html:Icons.sym("phoneic",22),onclick:C.answer});
   const bar=h("div",{class:"call-bar glass"},bMute,bCam,bEnd);
-  [remoteV,localV,info,bar].forEach(x=>x&&stage.append(x));
+  const pill=h("div",{class:"call-pill"});
+  [remoteV,localV,info,bar,pill].forEach(x=>x&&stage.append(x));
   function update(){
     const c=C.call; if(!c||c.kind!==kind){return false;}
-    nm.textContent=c.peerName||c.peerId;av.textContent=initials(c.peerId);
+    nm.textContent=c.peerName||c.peerId;av.textContent=initials(c.peerId);pill.textContent=c.peerName||c.peerId;
     const act=c.status==="active";
     stt.textContent=c.status==="ringing"?(c.dir==="out"?"Calling…":"Incoming "+(kind==="video"?"video":"audio")+" call"):c.status==="connecting"?"Connecting…":c.status==="ended"?(c.reason||"Ended"):fmt((Date.now()-c.startedAt)/1000);
     if(remoteV.srcObject!==c.remote)remoteV.srcObject=c.remote||null;
@@ -240,6 +241,20 @@ WM.register({id:"messages",name:"Messages",w:860,h:560,mount(w,opts){
   render();setTimeout(()=>inp.focus(),50);
 }});
 
+/* ---------- Edge Light: a glowing ring around the whole screen that lights your face during video calls ---------- */
+const EL=C.edge={s:Object.assign({enabled:false,mode:"auto",bright:.7,warm:.35},Store.get("edgeLight",{})),ring:null};
+EL.apply=function(){
+  if(!EL.ring){EL.ring=h("div",{id:"edge-light"},h("i"));document.body.append(EL.ring);}
+  const c=C.call,inCall=!!(c&&c.kind==="video"&&c.status!=="ended");
+  const show=EL.s.enabled&&(EL.s.mode==="manual"||inCall);
+  const wm=EL.s.warm,col="rgb(255,"+Math.round(255-wm*70)+","+Math.round(255-wm*150)+")";
+  EL.ring.style.setProperty("--el-c",col);EL.ring.style.setProperty("--el-o",String(.35+EL.s.bright*.65));
+  EL.ring.classList.toggle("on",show);
+};
+EL.set=function(o){Object.assign(EL.s,o);Store.set("edgeLight",EL.s);EL.apply();emit("edge");};
+on("call",()=>EL.apply());
+setTimeout(()=>EL.apply(),0);
+
 /* ---------- FaceTime app (Tahoe-style: call tiles on the left, live camera on the right) ---------- */
 WM.register({id:"facetime",name:"FaceTime",w:860,h:540,mount(w){
   w.el.classList.add("ft-win");
@@ -258,7 +273,14 @@ WM.register({id:"facetime",name:"FaceTime",w:860,h:540,mount(w){
   const video=h("video",{class:"ft-self",autoplay:true,muted:true,playsinline:true});video.muted=true;
   const msg=h("div",{class:"ft-msg"},h("div",{html:Icons.app("facetime"),style:"width:76px;height:76px;margin:0 auto 12px"}),h("b",null,"FaceTime"),h("div",null,"Allow camera access to see yourself here."));
   const stageHost=h("div",{style:"position:absolute;inset:0;display:none;z-index:5"});
-  const main=h("div",{class:"ft-main"},video,msg,stageHost);
+  /* effects panel: Edge Light, like the FaceTime menu on a real Mac */
+  const sl=(k,cls)=>{const i=h("input",{type:"range",min:0,max:1,step:.01,class:"ft-rng "+cls,value:EL.s[k]});i.addEventListener("input",()=>EL.set({[k]:+i.value}));return i;};
+  const elTog=h("button",{class:"ft-eltog",onclick:()=>{EL.set({enabled:!EL.s.enabled});paintPanel();}},h("span",{class:"ft-elic",html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg>'}),h("span",null,"Edge Light"));
+  const optA=h("div",{class:"ft-opt",onclick:()=>{EL.set({mode:"auto"});paintPanel();}},h("i",null,"\u2713"),"Automatically"),optM=h("div",{class:"ft-opt",onclick:()=>{EL.set({mode:"manual"});paintPanel();}},h("i",null,"\u2713"),"Manually");
+  const fx=h("div",{class:"ft-fx glass"},h("div",{class:"ft-fxt"},"Video Effects"),elTog,h("div",{class:"ft-sliders"},sl("bright","ft-b"),sl("warm","ft-w")),h("div",{class:"ft-fxs"},"Turn Edge Light On"),optA,optM,h("div",{class:"ft-fxn"},"Automatically lights the screen edges during video calls. Manually keeps it on now."));
+  function paintPanel(){elTog.classList.toggle("on",EL.s.enabled);optA.classList.toggle("on",EL.s.mode==="auto");optM.classList.toggle("on",EL.s.mode==="manual");}
+  const fxBtn=h("button",{class:"ft-fxbtn",title:"Video Effects",html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg>',onclick:e=>{e.stopPropagation();fx.classList.toggle("show");paintPanel();}});
+  const main=h("div",{class:"ft-main"},video,msg,stageHost,fxBtn,fx);
   w.body.append(side,main);
   w.body.classList.add("ft-body");
   async function startCam(){
@@ -290,7 +312,7 @@ WM.register({id:"facetime",name:"FaceTime",w:860,h:540,mount(w){
     else{stageHost.style.display="none";cv=null;stageHost.innerHTML="";startCam();}
     renderRecent();newBtn.disabled=!!(c&&c.kind==="audio");
   }
-  document.addEventListener("click",e=>{if(!w.el.isConnected)return;if(!menu.contains(e.target)&&e.target!==filt)menu.classList.remove("show");if(!pop.contains(e.target)&&!newBtn.contains(e.target))pop.classList.remove("show");});
+  document.addEventListener("click",e=>{if(!w.el.isConnected)return;if(!menu.contains(e.target)&&e.target!==filt)menu.classList.remove("show");if(!pop.contains(e.target)&&!newBtn.contains(e.target))pop.classList.remove("show");if(!fx.contains(e.target)&&!fxBtn.contains(e.target))fx.classList.remove("show");});
   w.onclose=()=>{stopCam();};
   const f=()=>{if(!w.el.isConnected)return;sync();};
   on("call",f);on("tick",()=>{if(cv&&w.el.isConnected)cv.update();});sync();
