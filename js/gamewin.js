@@ -17,10 +17,14 @@ function perfSync(){
   let front=null;WM.wins.forEach(w=>{if(isGame(w)&&!w.minimized&&WM.focused===w)front=w;});
   document.documentElement.classList.toggle("gaming",!!front);
   WM.wins.forEach(w=>{if(!isGame(w))return;
+    if(w.minimized&&!w.gw._fl){w.gw._fl=1;flushSave(w);}if(!w.minimized)w.gw._fl=0;
     if(w.gw.frame)w.gw.frame.style.visibility=w.minimized?"hidden":""; /* hidden iframes stop rendering */
     if(w.gw.frame)w.gw.frame.style.display=w.minimized?"none":"";
     if(!w.minimized&&w.gw.suspended)w.gw.reload();});
 }
+/* games that expose __flushSave (ULTRAKILL) get their save written out before we hide, unload or close them */
+function flushSave(w){try{const f=w.gw&&w.gw.frame&&w.gw.frame.contentWindow;if(f&&f.__flushSave)return f.__flushSave();}catch(e){}return Promise.resolve();}
+GW.flushSave=flushSave;
 function suspendOthers(except){
   WM.wins.forEach(w=>{if(w!==except&&isGame(w)&&w.minimized&&!w.gw.suspended)w.gw.suspend();});
 }
@@ -51,7 +55,7 @@ GW.register=function(g){
     /* free the iframe (and its GPU/JS memory) of a minimized game when another game opens; it reloads when restored */
     const sus=h("div",{class:"sr-missing",style:"display:none;cursor:pointer",onclick:()=>w.gw.reload()},h("b",null,g.name+" was paused"),h("span",null,"Unloaded to save memory while minimized. Click to resume."));
     stage.append(sus);
-    w.gw.suspend=()=>{w.gw.suspended=true;if(fr){try{fr.src="about:blank";}catch(e){}fr.remove();fr=null;w.gw.frame=null;}sus.style.display="flex";};
+    w.gw.suspend=async()=>{await flushSave(w);w.gw.suspended=true;if(fr){try{fr.src="about:blank";}catch(e){}fr.remove();fr=null;w.gw.frame=null;}sus.style.display="flex";};
     suspendOthers(w);
     if(g.alias)w[g.alias]=w.gw;
     let ok=!g.file;
@@ -68,7 +72,7 @@ GW.register=function(g){
     if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ok=r.ok;if(ok)load("direct");else miss.style.display="flex";}).catch(()=>{miss.style.display="flex";});
     else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":(Store.get("gwMode","direct")==="proxy"?"proxy":"direct"));});
     stage.addEventListener("mousedown",()=>{try{fr&&fr.focus();}catch(e){}hint.classList.add("hide");});
-    w.onclose=()=>{try{if(fr)fr.src="about:blank";}catch(e){}setTimeout(perfSync,200);};
+    w.onclose=()=>{flushSave(w).then(()=>{try{if(fr)fr.src="about:blank";}catch(e){}});setTimeout(perfSync,200);};
   }});
 };
 })();

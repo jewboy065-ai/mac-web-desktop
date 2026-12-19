@@ -96,6 +96,14 @@
                 // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
             }).then((e) => {
                 document.querySelector("#loading-text").remove();
+                /* Saves: Unity keeps them in IndexedDB (/idbfs). Ask the browser not to evict them and flush often so
+                   closing/minimizing never loses progress. */
+                window.unityInstance = e;
+                try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (x) {}
+                window.__flushSave = () => new Promise((res) => { try { e.Module.FS.syncfs(false, () => res()); } catch (x) { res(); } });
+                setInterval(window.__flushSave, 20000);
+                addEventListener("pagehide", window.__flushSave);
+                document.addEventListener("visibilitychange", () => { if (document.hidden) window.__flushSave(); });
             });
         });
     </script>
