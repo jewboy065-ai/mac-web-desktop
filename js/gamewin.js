@@ -7,9 +7,10 @@ const GW=window.GameWin={games:{}};
 const ALLOW="fullscreen; pointer-lock; autoplay; gamepad";
 /* ---- performance ----
    Render scale: the game is laid out smaller and scaled up with CSS, so it draws fewer pixels (big win on low-end GPUs).
-   Default is 75% on devices reporting <=4 GB RAM or <=4 cores. */
+   Off (Native) by default; pick Balanced/Performance in View if a game runs slowly. */
 const lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
-GW.scale=()=>{const v=Store.get("gwScale",null);return v||(lowEnd?.75:1);};
+GW.scale=()=>Store.get("gwScale",1); /* Native by default: some games (Melon Sandbox) lay out wrongly when scaled */
+GW.scaleFor=g=>g&&g.noscale?1:GW.scale();
 GW.setScale=v=>{Store.set("gwScale",v);WM.wins.forEach(w=>{if(w.gw&&w.gw.applyScale)w.gw.applyScale();});};
 const isGame=w=>w&&w.gw&&w.def&&w.def.cls==="gamewin";
 /* Game mode: while a game is the front window, switch off the expensive blur/animations on everything else. */
@@ -46,7 +47,7 @@ GW.register=function(g){
     const miss=h("div",{class:"sr-missing",style:"display:none"},h("b",null,g.name+" is not installed"),h("span",null,"Put the web build in "+String(g.file||"").replace(/[^/]*$/,"")+" ("+String(g.file||"").split("/").pop()+")."));
     const stage=h("div",{class:"sr-stage"},hint,fs,mode,miss);w.body.append(stage);
     let fr=null;
-    const fit=()=>{if(!fr)return;const k=GW.scale(),p=(100/k)+"%";fr.style.width=p;fr.style.height=p;fr.style.transformOrigin="0 0";fr.style.transform=k<1?"scale("+k+")":"";}; /* the game fills the whole window, whatever its shape (half-screen, full screen, resized) */
+    const fit=()=>{if(!fr)return;const k=GW.scaleFor(g),p=(100/k)+"%";fr.style.width=p;fr.style.height=p;fr.style.transformOrigin="0 0";fr.style.transform=k<1?"scale("+k+")":"";}; /* the game fills the whole window, whatever its shape (half-screen, full screen, resized) */
     new ResizeObserver(fit).observe(stage);
     function toggleFs(){WM.fullscreen(w);}
     w.gw={mode:"",frame:null,reason:"",installed:()=>!g.file||ok,toggleFullscreen:toggleFs,game:g};
