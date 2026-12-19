@@ -61,7 +61,7 @@ OS.setDock=function(size,mag){if(size!=null)settings.dockSize=size;if(mag!=null)
   px=Math.max(16,px);
   OS.dockPx=px;
   root.style.setProperty("--dock-size",px+"px");
-  if(d){d.style.gap=gap+"px";d.style.paddingLeft=d.style.paddingRight=padX+"px";}
+  if(d){d.style.gap=gap+"px";d.style.paddingLeft=d.style.paddingRight="";d.style.setProperty("--dock-padx",padX+"px");}
   setTimeout(()=>Glass.syncAll(),80);};
 addEventListener("resize",()=>{OS.setDock();fitMenubar();});
 OS.setAutohide=function(v){settings.autohide=!!v;save();root.classList.toggle("autohide",!!v);};
@@ -370,7 +370,7 @@ function setupMagnify(){
   let cur=[];
   const apply=()=>{raf=0;
     const items=$$(".dock-item",d),base=OS.dockPx;
-    if(!settings.magnify){cur=[];items.forEach(i=>{i.style.transform="";i.classList.remove("mag");});return;}
+    if(!settings.magnify){cur=[];d.style.removeProperty("--dock-xtra");items.forEach(i=>{i.style.transform="";i.classList.remove("mag");});return;}
     if(cur.length!==items.length)cur=items.map(()=>1);
     /* resting centres come from layout (offsetLeft ignores transforms), so the maths never feeds back into itself */
     const dl=d.getBoundingClientRect().left+(d.clientLeft||0);
@@ -380,7 +380,7 @@ function setupMagnify(){
       let tg=1;if(mx!=null){const x=Math.abs(mx-c)/R;tg=x<1?1+(MAXS-1)*Math.pow((Math.cos(x*Math.PI)+1)/2,1.35):1;}
       cur[q]+=(tg-cur[q])*(mx==null?.22:.42);if(Math.abs(tg-cur[q])<.004)cur[q]=tg;else moving=true;
       sc.push(cur[q]);extra+=(cur[q]-1)*w;});
-    if(mx==null&&!moving){cur=[];items.forEach(i=>{i.style.transform="";i.style.removeProperty("--s");i.classList.remove("mag","hov");});return;}
+    if(mx==null&&!moving){cur=[];d.style.removeProperty("--dock-xtra");items.forEach(i=>{i.style.transform="";i.style.removeProperty("--s");i.classList.remove("mag","hov");});return;}
     if(moving&&!raf)raf=requestAnimationFrame(apply);
     /* Keep the magnified icons inside the viewport: first reduce how far the row spreads sideways (icons overlap a little
        instead), and only if that is not enough scale the magnification itself down. */
@@ -397,6 +397,7 @@ function setupMagnify(){
         else {const f=e0>0?room/e0:0;for(let q=0;q<sc.length;q++)sc[q]=1+(sc[q]-1)*Math.min(1,f);extra=sc.reduce((a,v)=>a+(v-1)*base,0);kk=0;}
       }
     }
+    d.style.setProperty("--dock-xtra",(kk*extra).toFixed(1)+"px"); /* the glass stretches to hold the spread-out icons */
     let acc=0;const txs=[];
     items.forEach((it,q)=>{const e=(sc[q]-1)*base;txs.push(kk*(acc+e/2-extra/2));acc+=e;});
     items.forEach((it,q)=>{it.classList.add("mag");it.style.setProperty("--s",sc[q].toFixed(3));it.style.transform="translateX("+txs[q].toFixed(1)+"px) scale("+sc[q].toFixed(3)+")";});

@@ -1959,3 +1959,5 @@ html.dark .cv-it:hover{background:rgba(255,255,255,.08)}
 html.dark .empty,html.dark .muted{color:var(--fg2)}
 html.dark .dock-item .tip,html.dark .tip{color:#f5f5f7}
 html.dark .banner{color:#f5f5f7}
+
+#dock{padding-left:calc(var(--dock-padx,12px) + var(--dock-xtra,0px) / 2);padding-right:calc(var(--dock-padx,12px) + var(--dock-xtra,0px) / 2)}

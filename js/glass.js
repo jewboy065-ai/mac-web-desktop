@@ -147,7 +147,7 @@ function attach(n){
     }
     defs.appendChild(f);
     it.f=f;it.img=img;if(it.dock)n.style.setProperty("--dock-fid",fid);
-    it.ro=new ResizeObserver(()=>{clearTimeout(it.to);it.to=setTimeout(()=>{rebuild(n,it);place(n,it);},it.key?120:0);});
+    it.ro=new ResizeObserver(()=>{clearTimeout(it.to);it.to=setTimeout(()=>{rebuild(n,it);place(n,it);},(it.key||it.dock)?140:0);});
     it.ro.observe(n);
   }
   items.set(n,it);place(n,it);
