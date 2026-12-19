@@ -5,13 +5,35 @@
 (function(){
 const GW=window.GameWin={games:{}};
 const ALLOW="fullscreen; pointer-lock; autoplay; gamepad";
+/* ---- performance ----
+   Render scale: the game is laid out smaller and scaled up with CSS, so it draws fewer pixels (big win on low-end GPUs).
+   Default is 75% on devices reporting <=4 GB RAM or <=4 cores. */
+const lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+GW.scale=()=>{const v=Store.get("gwScale",null);return v||(lowEnd?.75:1);};
+GW.setScale=v=>{Store.set("gwScale",v);WM.wins.forEach(w=>{if(w.gw&&w.gw.applyScale)w.gw.applyScale();});};
+const isGame=w=>w&&w.gw&&w.def&&w.def.cls==="gamewin";
+/* Game mode: while a game is the front window, switch off the expensive blur/animations on everything else. */
+function perfSync(){
+  let front=null;WM.wins.forEach(w=>{if(isGame(w)&&!w.minimized&&WM.focused===w)front=w;});
+  document.documentElement.classList.toggle("gaming",!!front);
+  WM.wins.forEach(w=>{if(!isGame(w))return;
+    if(w.gw.frame)w.gw.frame.style.visibility=w.minimized?"hidden":""; /* hidden iframes stop rendering */
+    if(w.gw.frame)w.gw.frame.style.display=w.minimized?"none":"";
+    if(!w.minimized&&w.gw.suspended)w.gw.reload();});
+}
+function suspendOthers(except){
+  WM.wins.forEach(w=>{if(w!==except&&isGame(w)&&w.minimized&&!w.gw.suspended)w.gw.suspend();});
+}
+setTimeout(()=>{if(window.WM){WM.on("focus",perfSync);WM.on("change",perfSync);}},0);
 GW.register=function(g){
   GW.games[g.id]=g;
   const GW_W=g.w||1000,GW_CT=28; /* classic macOS look: 28px title bar, the game fills the whole window (16:9 content, so no black bars) */
   WM.register({id:g.id,name:g.name,w:GW_W,h:Math.round(GW_W*9/16)+GW_CT,aspect:16/9,chromeTop:GW_CT,freeTile:true,greenFull:true,cls:"gamewin",cat:"Games",
   menus:(w,base)=>({__order:["File","View","Window","Help"],
     File:[{label:"Close Window",fn:()=>WM.close(w),key:"\u2318W"}],
-    View:[{label:w&&w.fullscreen?"Exit Full Screen":"Enter Full Screen",fn:()=>w.gw&&w.gw.toggleFullscreen(),key:"\u2303\u2318F"},"-",{label:"Reload "+g.name,fn:()=>w.gw&&w.gw.reload&&w.gw.reload()}]}),
+    View:[{label:w&&w.fullscreen?"Exit Full Screen":"Enter Full Screen",fn:()=>w.gw&&w.gw.toggleFullscreen(),key:"\u2303\u2318F"},"-",
+      ...[["Native resolution",1],["Balanced (75%)",.75],["Performance (50%)",.5]].map(([l,v])=>({label:(Math.abs(GW.scale()-v)<.01?"\u2713 ":"    ")+l,fn:()=>GW.setScale(v)})),"-",
+      {label:"Reload "+g.name,fn:()=>w.gw&&w.gw.reload&&w.gw.reload()}]}),
   mount(w){
     w.body.style.cssText="flex-direction:column;background:#000;position:relative;overflow:hidden";
     const hint=h("div",{class:"doom-hint"},g.hint||"Click to play \u00B7 Esc releases the mouse");
@@ -20,11 +42,17 @@ GW.register=function(g){
     const miss=h("div",{class:"sr-missing",style:"display:none"},h("b",null,g.name+" is not installed"),h("span",null,"Put the web build in "+String(g.file||"").replace(/[^/]*$/,"")+" ("+String(g.file||"").split("/").pop()+")."));
     const stage=h("div",{class:"sr-stage"},hint,fs,mode,miss);w.body.append(stage);
     let fr=null;
-    const fit=()=>{if(!fr)return;fr.style.width="100%";fr.style.height="100%";}; /* the game fills the whole window, whatever its shape (half-screen, full screen, resized) */
+    const fit=()=>{if(!fr)return;const k=GW.scale(),p=(100/k)+"%";fr.style.width=p;fr.style.height=p;fr.style.transformOrigin="0 0";fr.style.transform=k<1?"scale("+k+")":"";}; /* the game fills the whole window, whatever its shape (half-screen, full screen, resized) */
     new ResizeObserver(fit).observe(stage);
     function toggleFs(){WM.fullscreen(w);}
     w.gw={mode:"",frame:null,reason:"",installed:()=>!g.file||ok,toggleFullscreen:toggleFs,game:g};
-    w.gw.reload=()=>load(w.gw.mode||"direct");
+    w.gw.reload=()=>{w.gw.suspended=false;sus.style.display="none";load(w.gw.mode||"direct");};
+    w.gw.applyScale=fit;
+    /* free the iframe (and its GPU/JS memory) of a minimized game when another game opens; it reloads when restored */
+    const sus=h("div",{class:"sr-missing",style:"display:none;cursor:pointer",onclick:()=>w.gw.reload()},h("b",null,g.name+" was paused"),h("span",null,"Unloaded to save memory while minimized. Click to resume."));
+    stage.append(sus);
+    w.gw.suspend=()=>{w.gw.suspended=true;if(fr){try{fr.src="about:blank";}catch(e){}fr.remove();fr=null;w.gw.frame=null;}sus.style.display="flex";};
+    suspendOthers(w);
     if(g.alias)w[g.alias]=w.gw;
     let ok=!g.file;
     async function frameable(){try{const r=await fetch(g.url,{cache:"no-store"});const xf=(r.headers.get("x-frame-options")||"").toLowerCase(),csp=r.headers.get("content-security-policy")||"";
@@ -40,7 +68,7 @@ GW.register=function(g){
     if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ok=r.ok;if(ok)load("direct");else miss.style.display="flex";}).catch(()=>{miss.style.display="flex";});
     else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":(Store.get("gwMode","direct")==="proxy"?"proxy":"direct"));});
     stage.addEventListener("mousedown",()=>{try{fr&&fr.focus();}catch(e){}hint.classList.add("hide");});
-    w.onclose=()=>{try{if(fr)fr.src="about:blank";}catch(e){}};
+    w.onclose=()=>{try{if(fr)fr.src="about:blank";}catch(e){}setTimeout(perfSync,200);};
   }});
 };
 })();

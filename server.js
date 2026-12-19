@@ -180,7 +180,9 @@ app.use("/games", (req, res, next) => {
 });
 // Melon Sandbox (official build): fetched from the publisher on first use, cached on disk, served from this site (see lib/melon-mirror.mjs)
 app.use("/melon-sandbox", melonMirror());
-for (const dir of ["css", "js", "assets", "games"]) app.use("/" + dir, express.static(path.join(root, dir)));
+/* Game files and assets rarely change: let the browser keep them for a week (css/js stay revalidated so updates show up). */
+for (const dir of ["css", "js"]) app.use("/" + dir, express.static(path.join(root, dir)));
+for (const dir of ["assets", "games"]) app.use("/" + dir, express.static(path.join(root, dir), { maxAge: "7d" }));
 
 const server = http.createServer(app);
 // ---- iPhone Mirroring / RemotePlay signaling (same JSON protocol as github.com/Qixeley/remoteplay-web server/server.js) ----

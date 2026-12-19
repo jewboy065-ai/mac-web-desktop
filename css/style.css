@@ -1905,3 +1905,9 @@ html.bd-refr #dock.glass.bd-lens{
 .ft-win .call-bar button{width:34px;height:34px;background:rgba(255,255,255,.92);color:#222}
 .ft-win .call-bar .end{background:#ff3b30;color:#fff}
 .ft-win .call-bar button svg{width:16px;height:16px}
+
+/* Game mode: a game is the front window, so everything else drops its costly effects */
+html.gaming .glass:not(.gamewin),html.gaming #dock,html.gaming #menubar,html.gaming #notifs>*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.gaming .glass:not(.gamewin) .glass-bg{display:none}
+html.gaming #dock *,html.gaming #menubar *,html.gaming #widgets *{animation:none!important}
+html.gaming .dock-sheen{display:none}
