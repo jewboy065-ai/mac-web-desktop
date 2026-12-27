@@ -121,8 +121,8 @@ if(!document.getElementById("chess-css")){const st=document.createElement("style
 ".ch-btns{display:flex;gap:8px;flex-wrap:wrap}.ch-b{height:28px;padding:0 14px;border-radius:14px;border:1px solid rgba(0,0,0,.14);background:#fff;font:inherit;font-size:13px;color:#1d1d1f;cursor:pointer}.ch-b:hover{background:#f1f1f3}.ch-b.on{background:#0a84ff;border-color:#0a84ff;color:#fff}.ch-b:disabled{opacity:.4}"+
 ".ch-status{flex:none;padding:7px 16px;border-top:1px solid rgba(0,0,0,.1);background:#fff;color:#3c3c43;font-size:12px}";
 document.head.append(st);}
-WM.register({id:"chess",name:"Chess",w:900,h:660,cat:"Games",
-mount(w){
+/* downloaded on demand: js/games.js registers the app and calls this once the file is on this Mac */
+window.ChessGame={mount(w){
   let snaps=[startPos()],moves=[],cur=0,sel=null,targets=[],engineOn=false,over=null,wt=0,bt=0,evalTxt="",pv="";const PLAYER='w';
   w.body.style.cssText="flex-direction:column;background:#f5f5f7";
   const boardEl=h("div",{class:"ch-board"}),rk=h("div",{class:"ch-rk"}),fl=h("div",{class:"ch-fl"});
@@ -202,5 +202,5 @@ mount(w){
   w.onclose=()=>{clearInterval(iv);clearTimeout(timer);};
   w.chess={play:(a,b)=>{const f=a.charCodeAt(0)-97,fr=8-(+a[1]),t=b.charCodeAt(0)-97,tr=8-(+b[1]);const m=legal(S()).find(o=>o.fx===f&&o.fy===fr&&o.tx===t&&o.ty===tr);if(m)play(m);return !!m;},toggleEngine,state:()=>({moves:moves.map(m=>m.san),cur,over})};
   render();
-}});
+}};
 })();

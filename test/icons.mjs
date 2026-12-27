@@ -1,4 +1,5 @@
 // Icon grid: every dock + Launchpad icon's opaque bounding box (alpha>128) must be within 3% of the median.
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
@@ -23,10 +24,10 @@ const check=(label,list)=>{
 };
 const dock=await measure("#dock .dock-item img");
 check("Dock",dock);
-await page.screenshot({path:"/workspace/macweb/shots/dock-after"+S+".png",clip:{x:0,y:790,width:1440,height:110}});
-await page.screenshot({path:"/workspace/macweb/shots/doom-dock"+S+".png",clip:{x:0,y:790,width:1440,height:110}});
+await page.screenshot({path:SHOTS+"dock-after"+S+".png",clip:{x:0,y:790,width:1440,height:110}});
+await page.screenshot({path:SHOTS+"doom-dock"+S+".png",clip:{x:0,y:790,width:1440,height:110}});
 await page.evaluate(()=>OS.launchpad(true));await page.waitForTimeout(900);
 const lp=await measure("#launchpad .lp-ic img");
 check("Launchpad",lp);
-await page.screenshot({path:"/workspace/macweb/shots/launchpad-grid"+S+".png"});
+await page.screenshot({path:SHOTS+"launchpad-grid"+S+".png"});
 console.log(which+": "+res.filter(Boolean).length+"/"+res.length+" passed");await b.close();process.exit(res.every(Boolean)?0:1);

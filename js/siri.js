@@ -45,10 +45,13 @@ const act={
     return{text:"Playing a preview of “"+ts[0].title+"” by "+ts[0].artist+".",card:{type:"music",track:ts[0],count:ts.length}};
   },
   set_timer({minutes}){
-    const m=Math.max(.1,+minutes||1);OS.timer.end=Date.now()+m*60000;clearTimeout(OS.timer.tid);
-    OS.timer.tid=setTimeout(()=>{OS.timer.end=0;OS.beep([880,988,1175],.18);OS.notify({title:"Timer",body:"Time’s up.",icon:"settings",force:true,sound:false,timeout:8000});},m*60000);
+    const m=Math.max(.1,+minutes||1);OS.startTimer(m*60000);
     const label=m>=1?(Math.round(m*10)/10)+" minute"+(m===1?"":"s"):Math.round(m*60)+" seconds";
     return{text:"Timer set for "+label+".",card:{type:"timer",label}};
+  },
+  add_reminder({text}){
+    const r=window.Reminders&&Reminders.add(String(text||""));if(!r)return{text:"What should I remind you about?"};
+    return{text:"Added “"+r.t+"” to Reminders"+(r.label?", due "+r.label:"")+".",card:{type:"app",id:"reminders",name:"Reminders"}};
   },
   toggle_setting({setting,state}){
     const on=!(String(state).toLowerCase()==="off"||state===false);const k=String(setting||"").toLowerCase().replace(/[^a-z]/g,"");
@@ -61,7 +64,7 @@ const act={
   set_level({what,value}){const v=Math.max(0,Math.min(100,Math.round(+value)));if(/bright/.test(what)){OS.setBrightness(Math.max(20,v));OS.emit("brightness");return{text:"Brightness set to "+Math.max(20,v)+"%."};}OS.setVolume(v);return{text:"Volume set to "+v+"%."};},
   web_search({query}){WM.open("safari",{go:query});return{text:"Searching the web for “"+query+"” in Safari.",card:{type:"search",q:query}};},
   async get_weather(){
-    const loc={lat:32.5421,lon:-97.3208,name:(Store.get("wx",{}).name)||"Burleson"};
+    const loc=Store.get("wxloc",null)||{lat:32.5421,lon:-97.3208,name:"Burleson"};
     try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+"&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1");const j=await r.json();
       const d={name:loc.name,temp:Math.round(j.current.temperature_2m),cond:WXN[j.current.weather_code]||"Fair",hi:Math.round(j.daily.temperature_2m_max[0]),lo:Math.round(j.daily.temperature_2m_min[0]),wind:Math.round(j.current.wind_speed_10m)};
       return{text:"It’s "+d.temp+"°F and "+d.cond.toLowerCase()+" in "+d.name+". High "+d.hi+"°, low "+d.lo+"°.",card:{type:"weather",d}};
@@ -72,6 +75,7 @@ const TOOLS=[{functionDeclarations:[
   {name:"open_app",description:"Open an application or a System Settings page on this desktop.",parameters:{type:"OBJECT",properties:{name:{type:"STRING",description:"App name, e.g. Safari, Music, Notes, Wallpaper"}},required:["name"]}},
   {name:"play_music",description:"Search for a song, album or artist and play a 30-second preview.",parameters:{type:"OBJECT",properties:{query:{type:"STRING"}},required:["query"]}},
   {name:"set_timer",description:"Start a countdown timer.",parameters:{type:"OBJECT",properties:{minutes:{type:"NUMBER"}},required:["minutes"]}},
+  {name:"add_reminder",description:"Add a reminder. Put the time in the text, e.g. 'Call Sam tomorrow 5pm'.",parameters:{type:"OBJECT",properties:{text:{type:"STRING"}},required:["text"]}},
   {name:"toggle_setting",description:"Turn dark_mode, wifi, bluetooth or do_not_disturb on or off.",parameters:{type:"OBJECT",properties:{setting:{type:"STRING",enum:["dark_mode","wifi","bluetooth","do_not_disturb"]},state:{type:"STRING",enum:["on","off"]}},required:["setting","state"]}},
   {name:"set_level",description:"Set screen brightness or sound volume to a percentage.",parameters:{type:"OBJECT",properties:{what:{type:"STRING",enum:["brightness","volume"]},value:{type:"NUMBER"}},required:["what","value"]}},
   {name:"web_search",description:"Search the web; opens Safari through the Scramjet proxy.",parameters:{type:"OBJECT",properties:{query:{type:"STRING"}},required:["query"]}},
@@ -86,6 +90,7 @@ async function local(text){
   if(/^(what('s| is) )?(the )?(current )?(time|date|day)( is it)?( now| today)?$|^what time is it|^what('s| is) today'?s? date|^what day is (it|today)/.test(l)){const d=new Date();return{text:"It’s "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})+" on "+d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})+"."};}
   if(/^(what('s| is) )?(the )?(weather|temperature|forecast)\b.{0,30}$|^how('s| is) the weather/.test(l))return act.get_weather();
   if((m=l.match(/^(?:play|put on)\s+(.+)$/)))return act.play_music({query:m[1].replace(/^(some|the song|a song by|songs? by)\s+/,"")});
+  if((m=t.replace(/[?!.]+$/,"").match(/^(?:please )?(?:remind me to|remind me that|add (?:a )?reminder(?: to)?|new reminder)\s+(.+)$/i)))return act.add_reminder({text:m[1]});
   if((m=l.match(/(?:timer|remind me|countdown).*?(\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour|hr)/))||(m=l.match(/(\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour|hr).*timer/))){const n=+m[1],u=m[2];return act.set_timer({minutes:/^h/.test(u)?n*60:/^s/.test(u)?n/60:n});}
   if((m=l.match(/\b(dark|light) mode\b.*?\b(on|off)\b/)||l.match(/\b(?:turn|switch|set)\b.*?\b(on|off)\b.*?\b(dark) mode\b/))){const dark=/dark/.test(l);const off=/\boff\b/.test(l);return act.toggle_setting({setting:"dark_mode",state:(dark?!off:off)?"on":"off"});}
   if((m=l.match(/^(?:switch to|turn on|enable|use)\s+(dark|light) mode$/)))return act.toggle_setting({setting:"dark_mode",state:m[1]==="dark"?"on":"off"});

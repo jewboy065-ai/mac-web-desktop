@@ -2,7 +2,7 @@
 # Runs the full suite in both browsers. Usage: sh test/run-all.sh  (server must be running: WISP_ALLOW_PRIVATE=1 WISP_ALLOW_LOOPBACK=1 node server.js)
 cd "$(dirname "$0")/.."
 rm -rf /tmp/suite; mkdir -p /tmp/suite
-for t in spec run features siri cc account launchpad google dock fonts wm safaritabs glassslider iphone; do
+for t in spec run features siri cc account launchpad google dock fonts wm safaritabs glassslider iphone builtin downloads; do
   for w in chromium webkit; do
     timeout 600 node test/$t.mjs $w > /tmp/suite/$t-$w.log 2>&1; echo "$t $w exit=$?" >> /tmp/suite/summary.txt
   done

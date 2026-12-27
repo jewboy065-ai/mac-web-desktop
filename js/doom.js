@@ -2,7 +2,9 @@
 (function(){
 const FILE="games/doom/doom.html";
 WM.register({id:"doom",name:"DOOM",w:976,h:610+28,toolbar:true,cat:"Games",
-mount(w){
+menus:w=>w?{__order:["File","Edit","View","Window","Help"],File:[{label:"Close Window",fn:()=>WM.close(w),key:"\u2318W"},"-",...Games.menu("doom",w)]}:{},
+mount(w){Games.gate(w,"doom",()=>play(w));}});
+function play(w){
   w.body.style.cssText="flex-direction:column;background:#000;position:relative;overflow:hidden";
   const fr=h("iframe",{class:"doom-frame",title:"DOOM",tabindex:"0",allow:"fullscreen; autoplay; pointer-lock"});
   const hint=h("div",{class:"doom-hint"},"Click to play · mouse turns · Esc releases the mouse");
@@ -80,5 +82,5 @@ mount(w){
   w.el.addEventListener("pointerdown",()=>setTimeout(focusGame,0),true);
   w.onclose=()=>{window.removeEventListener("keydown",kd,true);window.removeEventListener("keyup",ku,true);document.removeEventListener("pointerlockchange",onLockChange);try{if(locked)fr.contentDocument.exitPointerLock();}catch(e){}try{fr.src="about:blank";}catch(e){}};
   w.doom={frame:fr,locked:()=>locked};
-}});
+}
 })();

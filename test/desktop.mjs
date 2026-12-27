@@ -1,5 +1,5 @@
 // Desktop icons, widgets edit mode, context menus, wallpapers. Usage: node test/desktop.mjs [chromium] [1366x768|1024x600]
-import pw from "/workspace/macweb/node_modules/playwright/index.mjs";
+import pw from "playwright";
 const which=process.argv[2]||"chromium";
 const [VW,VH]=(process.argv[3]||"1366x768").split("x").map(Number);
 const tag=VW+"x"+VH;

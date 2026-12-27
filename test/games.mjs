@@ -1,7 +1,8 @@
 // Games: shared GameWin component, wasm.rip ports + Vice City embedded by URL, Launchpad "Games" folder, Minecraft stays in the dock
+import {SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
-const SH="/workspace/macweb/shots/";
+const SH=SHOTS;
 const b=await B.launch(which==="chromium"?{args:["--use-gl=swiftshader","--enable-unsafe-swiftshader"]}:{});
 const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
 let pass=0,fail=0;const ok=(n,c,d)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};

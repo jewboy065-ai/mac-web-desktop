@@ -52,7 +52,8 @@ WM.register({id:"activitymonitor",name:"Activity Monitor",w:700,h:460,mount(w){
   const mb=n=>(n/1048576).toFixed(1)+" MB";
   const draw=()=>{const m=performance.memory;const nodes=document.getElementsByTagName("*").length;
     hdr.innerHTML="";[["FPS",cur+" fps"],["JS heap used",m?mb(m.usedJSHeapSize):"n/a (not exposed by this browser)"],["JS heap limit",m?mb(m.jsHeapSizeLimit):"n/a"],["DOM nodes",nodes],["Windows",WM.list().length],["Cores",navigator.hardwareConcurrency||"?"]].forEach(([k,v])=>hdr.append(h("div",{class:"am-stat"},h("small",null,k),h("b",null,String(v)))));
-    const g=cv.getContext("2d");g.clearRect(0,0,640,70);g.strokeStyle="#30d158";g.lineWidth=2;g.beginPath();fps.forEach((v,i)=>{const x=i*8,y=70-Math.min(60,v)/60*62-4;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+    const g=cv.getContext("2d");g.clearRect(0,0,640,70);const Y=v=>66-Math.min(60,v)/60*58;g.lineWidth=1;g.strokeStyle="rgba(120,120,128,.35)";g.fillStyle="rgba(120,120,128,.95)";g.font="10px sans-serif";[30,60].forEach(v=>{g.beginPath();g.moveTo(24,Y(v));g.lineTo(640,Y(v));g.stroke();g.fillText(String(v),6,Y(v)+4);});
+    if(fps.length>1){const X=i=>24+i*7.7;g.beginPath();fps.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.strokeStyle="#28a745";g.lineWidth=2;g.stroke();g.lineTo(X(fps.length-1),66);g.lineTo(X(0),66);g.closePath();g.fillStyle="rgba(48,209,88,.18)";g.fill();}
     tbl.innerHTML="";tbl.append(h("div",{class:"am-r hd"},h("span",null,"Process / Window"),h("span",null,"DOM nodes"),h("span",null,"State")));
     WM.list().forEach(x=>{const el=x.el;tbl.append(h("div",{class:"am-r"},h("span",null,x.def.name),h("span",null,String(el?el.getElementsByTagName("*").length:0)),h("span",null,x.minimized?"Minimized":"Running")));});};
   draw();const iv=setInterval(draw,1000);w.onclose=()=>{clearInterval(iv);cancelAnimationFrame(raf);};
@@ -112,17 +113,7 @@ WM.register({id:"scripteditor",name:"Script Editor",w:600,h:420,mount(w){
   const ta=h("textarea",{class:"se-ta",spellcheck:"false"},"// JavaScript for the desktop, e.g.\nOS.notify({title:'Hello',body:'From Script Editor'});\nreturn 6*7;");const out=h("pre",{class:"se-out"},"Result appears here.");
   w.body.style.flexDirection="column";w.body.append(h("div",{class:"se"},h("div",{class:"se-bar"},h("button",{class:"btn primary",onclick:()=>{try{const r=new Function("OS","WM",ta.value)(OS,WM);out.textContent="=> "+(typeof r==="object"?JSON.stringify(r):String(r));}catch(e){out.textContent="Error: "+e.message;}}},"Run ▶")),ta,out));
 }});
-// Clock, Weather, Dictionary, Freeform, TextEdit, Voice Memos, Screen Time
-WM.register({id:"clock",name:"Clock",w:560,h:300,mount(w){
-  const zones=[["Cupertino","America/Los_Angeles"],["Burleson","America/Chicago"],["New York","America/New_York"],["London","Europe/London"],["Tokyo","Asia/Tokyo"]];const wrap=h("div",{class:"ck"});w.body.style.flexDirection="column";w.body.append(wrap);
-  const draw=()=>{wrap.innerHTML="";zones.forEach(([n,z])=>{const d=new Date();const t=d.toLocaleTimeString("en-US",{timeZone:z,hour:"numeric",minute:"2-digit",second:"2-digit"});const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:z,hour:"numeric",minute:"numeric",second:"numeric",hour12:false}).formatToParts(d).map(p=>[p.type,+p.value]));const hr=(parts.hour%12)*30+parts.minute/2,mn=parts.minute*6+parts.second/10,sc=parts.second*6;
-    wrap.append(h("div",{class:"ck-c"},h("div",{class:"ck-face",html:'<i class="hh" style="transform:rotate('+hr+'deg)"></i><i class="mm" style="transform:rotate('+mn+'deg)"></i><i class="ss" style="transform:rotate('+sc+'deg)"></i>'}),h("b",null,n),h("small",null,t)));});};
-  draw();const iv=setInterval(draw,1000);w.onclose=()=>clearInterval(iv);
-}});
-WM.register({id:"weather",name:"Weather",w:420,h:340,mount(w){
-  const s=Store.get("wx",null);w.body.style.flexDirection="column";
-  w.body.append(h("div",{class:"stub wx2"},s?[h("small",null,"Burleson, TX"),h("div",{class:"big"},(s.temp==null?"--":Math.round(s.temp))+"°"),h("small",null,"Latest reading from the desktop weather widget")]:[h("div",{class:"stub-ic",html:A("weather")}),h("h2",null,"Weather"),h("p",null,"No reading yet — the desktop weather widget will fill this in once it loads.")],h("button",{class:"btn",onclick:()=>Siri&&Siri.panelAsk("What's the weather?")},"Ask Siri for the forecast")));
-}});
+// Dictionary, Freeform, TextEdit, Voice Memos, Screen Time
 WM.register({id:"dictionary",name:"Dictionary",w:560,h:440,mount(w){
   const inp=h("input",{class:"input",placeholder:"Look up a word",style:"width:100%"}),out=h("div",{class:"dict-out"},"Type a word and press Return.");
   inp.addEventListener("keydown",async e=>{if(e.key!=="Enter"||!inp.value.trim())return;out.textContent="Looking up…";try{const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(inp.value.trim()));if(!r.ok)throw 0;const j=await r.json();out.innerHTML="";j.slice(0,1).forEach(en=>{out.append(h("h2",null,en.word),h("small",null,en.phonetic||""));en.meanings.forEach(m=>{out.append(h("h4",null,m.partOfSpeech));m.definitions.slice(0,3).forEach((d,i)=>out.append(h("p",null,(i+1)+". "+d.definition)));});});}catch(x){out.textContent="No definition found (or the dictionary service is unreachable).";}});
@@ -176,7 +167,7 @@ let page=0,query="",folderOpen=false,dragId=null;
 const LP=()=>document.getElementById("launchpad");
 function launch(id){closeLP();if(id[0]==="@")return;WM.open(id);}
 function item(id,extra){
-  const el=h("div",Object.assign({class:"lp-item","data-id":id,draggable:"true"},extra||{}),h("div",{class:"lp-ic",html:icon(id)}),h("span",{class:"lp-lbl"},label(id)));
+  const el=h("div",Object.assign({class:"lp-item","data-id":id,draggable:"true"},extra||{}),h("div",{class:"lp-ic",html:icon(id)}),h("span",{class:"lp-lbl"},label(id)));Games.tag(el,id);
   el.addEventListener("click",e=>{e.stopPropagation();if(id[0]==="@")openFolder(id);else launch(id);});
   el.addEventListener("dragstart",e=>{dragId=id;el.classList.add("drag");try{e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";}catch(x){}});
   el.addEventListener("dragend",()=>{dragId=null;el.classList.remove("drag");});
@@ -211,7 +202,7 @@ function openFolder(kind){kind=kind||"@utilities";
   const lp=LP();closeFolder();folderOpen=true;
   const items=(kind==="@games"?gamesIds().map(x=>[x,WM.apps[x].name]):UTILS);const FPER=21,nf=Math.max(1,Math.ceil(items.length/FPER));let fp=0;
   const track=h("div",{class:"lp-ftrack"}),dots=h("div",{class:"lp-fdots"});
-  for(let p=0;p<nf;p++){const g=h("div",{class:"lp-fgrid"});items.slice(p*FPER,(p+1)*FPER).forEach(([id,n])=>{const it=h("div",{class:"lp-item","data-id":id,onclick:e=>{e.stopPropagation();launch(id);}},h("div",{class:"lp-ic",html:A(id)}),h("span",{class:"lp-lbl"},n));g.append(it);});track.append(g);}
+  for(let p=0;p<nf;p++){const g=h("div",{class:"lp-fgrid"});items.slice(p*FPER,(p+1)*FPER).forEach(([id,n])=>{const it=h("div",{class:"lp-item","data-id":id,onclick:e=>{e.stopPropagation();launch(id);}},h("div",{class:"lp-ic",html:A(id)}),h("span",{class:"lp-lbl"},n));Games.tag(it,id);g.append(it);});track.append(g);}
   const fgo=n=>{fp=Math.max(0,Math.min(nf-1,n));track.style.transform="translateX(-"+fp*100+"%)";[...dots.children].forEach((d,i)=>d.classList.toggle("on",i===fp));};
   if(nf>1)for(let p=0;p<nf;p++)dots.append(h("i",{class:"lp-dot"+(p===0?" on":""),onclick:e=>{e.stopPropagation();fgo(p);}}));
   const panel=h("div",{class:"lp-fpanel glass",onclick:e=>e.stopPropagation()},h("div",{class:"lp-fview"},track),dots);
@@ -255,7 +246,7 @@ function drawApps(p){
   const head=h("div",{class:"ap-head"},h("span",{class:"ap-ic",html:A("apps")}),h("h2",null,"Applications"),h("button",{class:"ap-more",title:"More",onclick:e=>{e.stopPropagation();OS.showMenu(e.currentTarget,[{label:"Open Launchpad",fn:()=>{p.classList.remove("on");OS.launchpad(true);}},{label:"Close",fn:()=>p.classList.remove("on")}]);}},"⋯"));
   const pills=h("div",{class:"ap-pills"},Object.keys(CATS).map(k=>h("button",{class:"ap-pill"+(appsCat===k?" on":""),"data-cat":k,onclick:()=>{appsCat=appsCat===k?null:k;drawApps(p);}},CATS[k])));
   const body=h("div",{class:"ap-body"});
-  const cell=a=>h("div",{class:"ap-it",onclick:()=>{p.classList.remove("on");WM.open(a.id);}},h("div",{class:"ap-i",html:A(a.id)}),h("span",null,a.name));
+  const cell0=a=>h("div",{class:"ap-it",onclick:()=>{p.classList.remove("on");WM.open(a.id);}},h("div",{class:"ap-i",html:A(a.id)}),h("span",null,a.name));const cell=a=>Games.tag(cell0(a),a.id);
   if(!appsCat){body.append(h("div",{class:"ap-grid sugg"},SUGG.map(id=>WM.apps[id]).filter(Boolean).map(cell)),h("hr"));}
   Object.keys(CATS).filter(k=>!appsCat||appsCat===k).forEach(k=>{const l=all.filter(a=>catOf(a.id)===k).sort((a,b)=>a.name.localeCompare(b.name));if(!l.length)return;body.append(h("h4",{class:"ap-h","data-sec":k},CATS[k]),h("div",{class:"ap-grid"},l.map(cell)));});
   p.append(head,pills,h("hr"),body);

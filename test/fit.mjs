@@ -1,4 +1,5 @@
-import pw from "/workspace/macweb/node_modules/playwright/index.mjs";
+import {SHOTS} from "./paths.mjs";
+import pw from "playwright";
 let fails=0;const ok=(n,p,d="")=>{if(!p)fails++;console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const b=await pw.chromium.launch();
 for(const [w,h] of [[1366,768],[1280,720],[1024,600],[1920,1080],[1093,614]]){
@@ -18,8 +19,8 @@ for(const x of [d.l+12,(d.l+d.r)/2,d.r-12]){await p.mouse.move(x,d.t+15);await p
  mL=Math.min(mL,m.L);mR=Math.max(mR,m.R);}
 await p.mouse.move(w/2,h/2);await p.waitForTimeout(300);
 ok(tag+" magnified dock stays inside viewport",mL>=0&&mR<=w,"hover extent "+mL.toFixed(1)+".."+mR.toFixed(1));
-if(w===1366)await p.screenshot({path:"/workspace/macweb/shots/fit-1366.png"});
-if(w===1024)await p.screenshot({path:"/workspace/macweb/shots/fit-1024x600.png"});
+if(w===1366)await p.screenshot({path:SHOTS+"fit-1366.png"});
+if(w===1024)await p.screenshot({path:SHOTS+"fit-1024x600.png"});
 // menu bar
 const mb=await p.evaluate(()=>{const m=document.getElementById("menubar");const L=m.querySelector(".mb-left").getBoundingClientRect(),R=m.querySelector(".mb-right").getBoundingClientRect();return{lr:L.right,rl:R.left,rr:R.right}});
 ok(tag+" menu bar status items fit",mb.rl>=mb.lr&&mb.rr<=w,JSON.stringify(mb));

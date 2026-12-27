@@ -1,8 +1,9 @@
 // Real apps: Photo Booth, Preview, Books, Podcasts, Stocks (needs the server + internet). Find My: test/findmy.mjs
+import {ROOT,SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 import fs from "fs";
 const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
-const SH="/workspace/macweb/shots/";
+const SH=SHOTS;
 const b=await B.launch(which==="chromium"?{args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]}:{});
 const ctx=await b.newContext({viewport:{width:1280,height:800},permissions:which==="chromium"?["camera"]:[]});const p=await ctx.newPage();
 const errs=[];p.on("pageerror",e=>errs.push(e.message.slice(0,140)));
@@ -33,7 +34,7 @@ if(which==="chromium"){
   ok("filmstrip shows it",(await sel(".pb-th").count())>=1);
   await p.screenshot({path:SH+"photobooth.png"});
   await p.evaluate(()=>WM.close(WM.focused));await open("photos");await p.waitForTimeout(600);
-  ok("Photos app shows the Photo Booth picture",(await sel(".ph-booth").count())>=1);
+  ok("Photos app shows the Photo Booth picture",(await sel('.pt-t img[src^="blob:"]').count())>=1);
   await p.evaluate(()=>WM.close(WM.focused));
 }else{
   await p.waitForTimeout(1500);
@@ -42,7 +43,7 @@ if(which==="chromium"){
 }
 /* ---------- Preview ---------- */
 await open("preview");
-await p.setInputFiles(".window:last-child #pv-file","/workspace/macweb/test/fixtures/sample.pdf");
+await p.setInputFiles(".window:last-child #pv-file",ROOT+"test/fixtures/sample.pdf");
 await p.waitForFunction(()=>WM.focused.pv&&WM.focused.pv.rendered>=1,null,{timeout:20000}).catch(()=>{});
 const pdf=await p.evaluate(()=>({n:WM.focused.pv.doc&&WM.focused.pv.doc.n,kind:WM.focused.pv.doc&&WM.focused.pv.doc.kind,z:WM.focused.pv.zoom}));
 ok("Preview opens a PDF (pdf.js), 2 pages, page sidebar",pdf.kind==="pdf"&&pdf.n===2&&(await sel(".pv-th").count())===2,JSON.stringify(pdf));
@@ -50,7 +51,7 @@ await sel("#pv-zi").click();await p.waitForTimeout(400);const z2=await p.evaluat
 await sel("#pv-rot").click();await p.waitForTimeout(400);ok("rotate works",(await p.evaluate(()=>WM.focused.pv.rot))===90);
 await sel(".pv-th >> nth=1").click();await p.waitForTimeout(400);ok("sidebar selects page 2",(await p.evaluate(()=>WM.focused.pv.page))===1);
 await p.screenshot({path:SH+"preview.png"});
-await p.setInputFiles(".window:last-child #pv-file","/workspace/macweb/assets/photos/pink-flowers.jpg");await p.waitForTimeout(800);
+await p.setInputFiles(".window:last-child #pv-file",ROOT+"assets/photos/pink-flowers.jpg");await p.waitForTimeout(800);
 ok("opens an image",(await p.evaluate(()=>WM.focused.pv.doc.kind))==="image");
 const [dl]=await Promise.all([p.waitForEvent("download",{timeout:8000}),sel("#pv-exp").click()]);
 const path=await dl.path();const sz=fs.statSync(path).size;ok("Export as PNG downloads a PNG",/\.png$/.test(dl.suggestedFilename())&&sz>1000&&fs.readFileSync(path).slice(1,4).toString()==="PNG",dl.suggestedFilename()+" "+sz+" B");

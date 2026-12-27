@@ -1,10 +1,11 @@
 // Safari draggable tabs: reorder, tear-off, cross-window move, dblclick new tab.
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";
+const OUT=SHOTS;
 await page.evaluate(()=>{WM.open("safari",{go:"about:blank"});});await page.waitForTimeout(900);
 await page.evaluate(()=>{const s=[...WM.wins.values()].find(w=>w.id==="safari").sf;s.addTab();s.addTab();s.addTab();});await page.waitForTimeout(300);
 const titles=()=>page.evaluate(()=>[...WM.wins.values()].filter(w=>w.id==="safari").map(w=>w.sf.tabs().map(t=>t.id)));

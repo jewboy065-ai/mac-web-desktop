@@ -75,13 +75,13 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   const back=h("button",{class:"ib",html:Icons.sym("back",16,1.8),title:"Back",onclick:()=>{if(hi>0){hi--;show(hist[hi],false);}}}),fwd=h("button",{class:"ib",html:Icons.sym("fwd",16,1.8),title:"Forward",onclick:()=>{if(hi<hist.length-1){hi++;show(hist[hi],false);}}});
   const capsule=h("div",{class:"sf-pill glass",style:"width:72px;justify-content:space-around"},back,fwd);
   const title=h("div",{class:"set-title"});
-  w.custom.append(h("div",{style:"width:158px;flex:none"}),capsule,title);w.custom.style.gap="12px";
+  w.custom.append(h("div",{class:"set-sp"}),capsule,title);w.custom.style.gap="12px";
   /* sidebar */
   const search=h("input",{class:"set-search",placeholder:"Search",spellcheck:"false",oninput:()=>buildList()});
   const nameIn=h("input",{class:"set-name",value:S.name||"",spellcheck:"false",title:"Click to edit your name",oninput:e=>{S.name=e.target.value;OS.saveSettings();OS.emit("profile");}});
   const profAv=h("div",{style:"display:contents"}),profSub=h("small",{style:"cursor:pointer",onclick:()=>show("account")});
   const profile=h("div",{class:"set-profile"},profAv,h("div",{style:"min-width:0"},nameIn,profSub));
-  function drawProf(){profAv.innerHTML="";profAv.append(Account.avatar());const u=Account.user;profSub.textContent=u?(u.email||"Google Account"):"Sign in with Google";profSub.style.color=u?"":"#0a84ff";nameIn.readOnly=!!u;nameIn.value=u?u.name:(S.name||"");}
+  function drawProf(){profAv.innerHTML="";profAv.append(Account.avatar());const u=Account.user;profSub.textContent=u?(u.email||"Google Account"):"Sign in with Google";profSub.classList.toggle("lnk",!u);nameIn.readOnly=!!u;nameIn.value=u?u.name:(S.name||"");}
   setTimeout(drawProf,0);
   const list=h("div",{class:"set-list"});
   const verBadge=h("div",{class:"set-ver",title:"Checking…"},h("span",{class:"vi"}),h("b",null,"…"));
@@ -119,7 +119,12 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   P["general/update"]=()=>{const f=document.createDocumentFragment();f.append(hero("update","Software Update","macOS Web is up to date."));return f;};
   P["general/storage"]=()=>{const f=document.createDocumentFragment();f.append(hero("storage","Storage","Browser storage used by this desktop."));const r=h("span",{class:"val"},"…");
     if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{r.textContent=(e.usage/1048576).toFixed(1)+" MB of "+Math.round(e.quota/1073741824)+" GB";}).catch(()=>{});
-    f.append(grp(row({label:"Used by this desktop",right:r}),row({label:"Clear local data…",chev:true,onclick:()=>{if(confirm("Delete all messages, calls, notes, settings and music saved in this browser?")){localStorage.clear();indexedDB.deleteDatabase("macweb");location.reload();}}})));return f;};
+    f.append(grp(row({label:"Used by this desktop",right:r}),row({label:"Clear local data…",chev:true,onclick:()=>{if(confirm("Delete all messages, calls, notes, settings, music and downloaded games saved in this browser?")){localStorage.clear();indexedDB.deleteDatabase("macweb");Games.removeAll().catch(()=>{}).then(()=>location.reload());}}})));f.append(sec("Downloaded Games"));const gl=h("div",{class:"set-card"});f.append(gl);
+    const games=()=>{const ids=Games.installed().sort((a,b)=>Games.size(b)-Games.size(a));gl.innerHTML="";
+      if(!ids.length)gl.append(row({label:"No games downloaded",sub:"Open a game from the Games folder in Launchpad to download it."}));
+      ids.forEach(id=>gl.append(h("div",{class:"set-row"},h("span",{class:"set-gi",html:Games.icon(id)}),h("div",{class:"lbl"},h("b",null,Games.name(id)),h("small",null,Games.size(id)?Games.fmt(Games.size(id)):"Streams from its own server")),h("button",{class:"btn",onclick:()=>Games.confirmRemove(null,id)},"Delete…"))));};
+    let sig=null;const chk=()=>{const n=JSON.stringify(Games.installed());if(n!==sig){sig=n;games();}};chk();Games.watch(gl,chk);
+    return f;};
   P.wifi=()=>{const f=document.createDocumentFragment();f.append(sec("Wi-Fi"),grp(row({icon:"wifi",color:"#0a84ff",label:"Wi-Fi",right:tg(()=>S.wifi,v=>{S.wifi=v;OS.emit("wifi");})})));
     f.append(sec("Known Network"),grp(row({icon:"wifi",color:"#0a84ff",label:S.wifiName||"Home",sub:S.wifi?"Connected":"Off",right:h("span",{class:"lockg",html:Icons.sym("lock",13,1.6)})})));
     f.append(sec("Other Networks"),grp(...["Guest","Cafe Free WiFi","Neighbor 5G"].map(n=>row({icon:"wifi",color:"#8e8e93",label:n,right:h("span",{class:"lockg",html:Icons.sym("lock",13,1.6)})}))));return f;};

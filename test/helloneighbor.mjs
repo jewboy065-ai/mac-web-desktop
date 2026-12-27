@@ -1,4 +1,5 @@
 // Hello Neighbor (embedded WASM port): dock after Slime Rancher, Launchpad, Spotlight, 16:9 stage, direct iframe loads, proxy fallback loads
+import {SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
 const b=await B.launch();const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
@@ -17,7 +18,7 @@ ok("direct iframe used (site is frameable)",m.mode==="direct"&&/hellowebassembly
 ok("16:9 stage, fullscreen button, allow=fullscreen; pointer-lock; autoplay; gamepad",Math.abs(m.ratio-16/9)<0.03&&m.fs&&m.allow==="fullscreen; pointer-lock; autoplay; gamepad",m.ratio.toFixed(3));
 const fr=p.frames().find(f=>/hellowebassembly/.test(f.url()));let info=null;try{info=fr&&await fr.evaluate(()=>({t:document.title,c:!!document.getElementById("canvas")}));}catch(e){}
 ok("embedded game page loaded (title + canvas)",!!info&&/Hello Neighbor/.test(info.t)&&info.c,JSON.stringify(info));
-await p.screenshot({path:"/workspace/macweb/shots/helloneighbor-window"+S+".png"});
+await p.screenshot({path:SHOTS+"helloneighbor-window"+S+".png"});
 await p.evaluate(()=>WM.focused.el.querySelector(".sr-mode").click());await p.waitForTimeout(9000);
 const px=await p.evaluate(()=>({mode:WM.focused.hn.mode,src:WM.focused.hn.frame.src}));
 const sj=p.frames().find(f=>/\/~\/sj\//.test(f.url()));let t2="";try{t2=sj?await sj.evaluate(()=>document.title):"";}catch(e){}

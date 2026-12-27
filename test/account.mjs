@@ -1,4 +1,5 @@
 // Google Identity Services account tests (GIS script + credential are MOCKED; no real Client ID exists in the repo).
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);
 const res=[];const ok=(n,p,d="")=>{res.push(p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
@@ -14,7 +15,7 @@ ok("No Client ID is stored or shipped by default",await page.evaluate(()=>!(OS.s
 await page.evaluate(()=>WM.open("settings",{pane:"account"}));await page.waitForTimeout(700);
 ok("Settings account row (top of sidebar) shows 'Sign in with Google'",await page.evaluate(()=>/Sign in with Google/.test(document.querySelector(".set-profile").textContent)));
 ok("Account pane shows Client ID field + instructions (Web application, Authorized JavaScript origins, host + githack origins)",await page.evaluate(()=>{const t=document.querySelector(".g-acc").textContent;return !!document.querySelector(".g-acc input.input")&&/Web application/.test(t)&&/Authorized JavaScript origins/.test(t)&&t.includes(location.origin)&&t.includes("raw.githack.com");}));
-await page.screenshot({path:"/workspace/macweb/shots/google-account-signedout"+S+".png"});
+await page.screenshot({path:SHOTS+"google-account-signedout"+S+".png"});
 await page.fill('.g-acc input[placeholder*="googleusercontent"]',"mock-client-id");await page.click('.g-acc .set-card:has(input[placeholder*="googleusercontent"]) .btn.primary');await page.waitForTimeout(1200);
 ok("Client ID is saved to localStorage (Settings), not hardcoded",await page.evaluate(()=>JSON.parse(localStorage.getItem("mw.settings")||"{}").googleClientId==="mock-client-id"||OS.settings.googleClientId==="mock-client-id"));
 ok("GIS script loads and renders its button with the saved Client ID",await page.evaluate(()=>!!document.getElementById("mock-gsi-btn")&&window.__gsiInit&&window.__gsiInit.client_id==="mock-client-id"));
@@ -23,18 +24,18 @@ ok("One Tap prompt() is invoked",await page.evaluate(()=>window.__prompted>=1));
 await page.click("#mock-gsi-btn");await page.waitForTimeout(1200);
 ok("After sign-in the Settings sidebar shows the Google name + email + avatar",await page.evaluate(()=>{const p=document.querySelector(".set-profile");return p.querySelector("input").value==="Ada Lovelace"&&/ada@example.test/.test(p.textContent)&&!!p.querySelector("img[src*=mock-avatar]");}));
 ok("Account pane shows name/email and a Sign Out row",await page.evaluate(()=>{const t=document.querySelector(".g-acc").textContent;return /Ada Lovelace/.test(t)&&/Sign Out/.test(t);}));
-await page.screenshot({path:"/workspace/macweb/shots/google-account-signedin"+S+".png"});
+await page.screenshot({path:SHOTS+"google-account-signedin"+S+".png"});
 ok("Persisted across reload",await (async()=>{await page.reload();await page.waitForFunction(()=>window.Account&&document.querySelector(".glass-bg"));await page.waitForTimeout(800);return page.evaluate(()=>Account.user&&Account.user.name==="Ada Lovelace");})());
 await page.click("#mb-apple");await page.waitForTimeout(300);
 ok("Apple menu shows the Google name + avatar",await page.evaluate(()=>{const m=document.querySelector(".menu");return !!m&&/Ada Lovelace/.test(m.textContent)&&!!m.querySelector("img.mi-av");}));
-await page.screenshot({path:"/workspace/macweb/shots/google-account-applemenu"+S+".png"});await page.keyboard.press("Escape");await page.mouse.click(700,500);
+await page.screenshot({path:SHOTS+"google-account-applemenu"+S+".png"});await page.keyboard.press("Escape");await page.mouse.click(700,500);
 await page.evaluate(()=>OS.lock());await page.waitForTimeout(600);
 ok("Lock screen shows the Google name + avatar",await page.evaluate(()=>{const l=document.querySelector("#lock .lk-user");return !!l&&/Ada Lovelace/.test(l.textContent)&&!!l.querySelector("img");}));
-await page.screenshot({path:"/workspace/macweb/shots/google-account-lock"+S+".png"});await page.keyboard.press("Enter");await page.waitForTimeout(600);
+await page.screenshot({path:SHOTS+"google-account-lock"+S+".png"});await page.keyboard.press("Enter");await page.waitForTimeout(600);
 const siri=await page.evaluate(async()=>{const r=await Siri.ask("hello");return JSON.stringify(r||null);}).catch(e=>"ERR "+e);
 await page.evaluate(()=>WM.open("siri"));await page.waitForTimeout(600);
 ok("Siri empty chat greets by name",await page.evaluate(()=>/Hi, Ada/.test(document.querySelector(".sr-hello").textContent)));
-await page.screenshot({path:"/workspace/macweb/shots/google-account-siri"+S+".png"});
+await page.screenshot({path:SHOTS+"google-account-siri"+S+".png"});
 await page.fill(".sr-in","hello");await page.keyboard.press("Enter");await page.waitForTimeout(1500);
 ok("Siri replies 'Hi Ada!' to hello",await page.evaluate(()=>/Hi Ada/.test(document.querySelector(".sr-msgs").textContent)));
 await page.evaluate(()=>Account.signOut());await page.waitForTimeout(500);

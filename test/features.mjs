@@ -1,5 +1,6 @@
 // Feature tests: Settings, Apple menu, menu bar extras, Control Center, Spotlight, Music, Spotify, Screen Time, Siri surfaces.
 // Usage: node test/features.mjs [chromium|webkit]   (needs the server on :3030; /tmp/Test Tone.wav and /tmp/test-wall.png are generated with ffmpeg)
+import {SHOTS} from "./paths.mjs";
 import {boot} from "./h.mjs";
 const which=process.argv[2]||"chromium";
 const res=[];const ok=(n,p,d="")=>{res.push(p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
@@ -130,7 +131,7 @@ await page.waitForTimeout(12000);
 const wp=await page.evaluate(()=>{const f=document.querySelector(".sp-view iframe");return {iframe:!!f,src:f?f.src:"",note:!!document.querySelector(".sp-note")};});
 let inner=null;for(const f of page.frames()){let u=f.url();try{u=decodeURIComponent(u.replace(/^.*\/~\/sj\/[^/]+\/[^/]+\//,""));}catch(e){}if(f!==page.mainFrame()&&/^https:\/\/open\.spotify\.com\/?(\?|#|$)/.test(u))inner=f;}
 let wtxt="";if(inner){wtxt=await inner.evaluate(()=>document.title+" | "+document.body.innerText.slice(0,200).replace(/\s+/g," ")).catch(e=>"eval failed: "+e.message);}
-await page.screenshot({path:"/workspace/macweb/shots/spotify-web-player"+(which==="webkit"?"-webkit":"")+".png"});
+await page.screenshot({path:SHOTS+"spotify-web-player"+(which==="webkit"?"-webkit":"")+".png"});
 info("Spotify Web Player via Scramjet",JSON.stringify({proxyFrame:wp.iframe,drmNote:wp.note,frameUrl:inner?inner.url().slice(0,100):null,pageText:wtxt}));
 ok("Spotify Web Player: proxy frame mounted",wp.iframe);
 await closeAll();

@@ -84,7 +84,9 @@ Repo: https://github.com/Qixeley/mac-web-desktop (public, branch `main`). Commit
 - `js/shell.js`: menu bar, dock (fit, magnification, dock list), menus (`showMenu`), wallpapers (`WALLPAPERS`, `resolveWallpaper`, `setWallpaper`, `currentWallpaper`), settings store.
 - `js/desktop.js`: desktop icons, desktop context menu, dock context menu, widgets board and gallery.
 - `js/wm.js`: windows (`fitInView`). `js/glass.js`: Liquid Glass slider/refraction. `js/launchpad.js`: Launchpad. `js/settings.js`: Settings app (wallpaper rows). `js/link.js`: device link. `js/icons.js`: icon paths.
-- `css/style.css`: all styling.
+- `js/kit.js` (shared layout and controls), `js/apps-personal.js`, `js/apps-everyday.js`: the built-in apps. `js/appleweb.js`: Apple site or built-in app, per app.
+- `js/games.js` + `games-sw.js` + `games/manifest.json`: game downloads. Run `node tools/games-manifest.mjs` after changing `games/`.
+- `css/style.css`: the desktop. `css/apps.css`: the built-in apps and the download pages.
 - `assets/icons/` (+ `dark/`), `assets/wallpapers/`, `assets/fonts/`. `tools/`: asset scripts. `refs/`: design references.
 - Tests: `test/*.mjs` (Playwright; Chromium and usually WebKit). `test/run-all.sh` runs the full suite.
 
@@ -120,3 +122,11 @@ Results above are from the last run in this session, after the wallpaper restric
 - Slime Rancher NOT installed: https://litter.catbox.moe/ru62txhpulh6kexm.html could not be downloaded from the box (TLS connection gets no reply, HTTP 000, several tries). js/slimerancher.js still expects games/slimerancher/index.html.
 - Local commits only, not pushed.
 - Chess grid hardened (follow-up): the squished rows / pale column came from the "tg" class clash (global .tg toggle size 38x22 on legal-move squares); the rainbow was a phone-camera artifact. Board now uses repeat(8,minmax(0,1fr)) rows/cols + aspect-ratio:1; squares min 0, overflow hidden, aspect-ratio 1. Checked with e2 selected at 1366x768, 1366x650, 1280x600, 1024x560: board square, all rows/cols equal.
+
+## Update Dec 27, 2026 — revamp and game downloads
+- Notes, Reminders, Calendar, Contacts, Mail, Photos, Weather, Clock, Maps, App Store, Videos and Shortcuts are real built-in apps on a shared kit (`js/kit.js`). `js/apps2.js` is gone. Maps, Music, Videos and App Store still open Apple's sites by default, with an automatic fallback; the View menu switches each app.
+- **No game is downloaded by default.** See "Games are not downloaded until you download them" in the README. Chess moved to `games/chess/chess.js`.
+- `WM.close` takes a window out of the list at once, so an app can be reopened during the closing animation.
+- Timers are shared by Clock, Siri and Control Center (`OS.startTimer`). Siri can add reminders.
+- Dockerfile now copies `lib/` (`server.js` needs it) and `games-sw.js`. The container has not been built since.
+- Tests write screenshots to `shots/` wherever the repo is checked out (`test/paths.mjs`). New: `test/builtin.mjs`, `test/downloads.mjs`.

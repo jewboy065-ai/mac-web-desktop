@@ -1,13 +1,15 @@
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";
+const OUT=SHOTS;
 const dock=await page.evaluate(()=>[...document.querySelectorAll("#dock .dock-item")].map(e=>e.dataset.app));
 ok("Dock lists DOOM next to Minecraft",dock.indexOf("doom")===dock.indexOf("minecraft")+1,dock.join(","));
 await page.screenshot({path:OUT+"doom-dock"+S+".png",clip:{x:0,y:790,width:1440,height:110}});
-await page.evaluate(()=>WM.open("doom"));
+await page.evaluate(()=>Games.install("doom")); // games are downloaded before they can be played (test/downloads.mjs covers that)
+await page.evaluate(()=>{WM.open("doom");});
 await page.waitForTimeout(6000);
 const st=await page.evaluate(()=>{const w=document.querySelector('.window[data-app=doom]');const f=w.querySelector("iframe");let c=null,info={};try{c=f.contentDocument.getElementById("screen");const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let nz=0;for(let i=0;i<d.length;i+=40)if(d[i]+d[i+1]+d[i+2]>30)nz++;info={cw:c.width,ch:c.height,drawn:nz,render:getComputedStyle(c).imageRendering,css:[c.style.width,c.style.height]};}catch(e){info.err=String(e);}
   const r=w.getBoundingClientRect();return {glass:w.classList.contains("glass"),win:[Math.round(r.width),Math.round(r.height)],info};});

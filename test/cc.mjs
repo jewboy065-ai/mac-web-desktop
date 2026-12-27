@@ -1,9 +1,10 @@
 // Control Center v2 tests + screenshots. Usage: node test/cc.mjs [chromium|webkit]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);
 const res=[];const ok=(n,p,d="")=>{res.push(p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,ctx,page,errs}=await boot(which,{args:which==="chromium"?["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]:[],ctx:{permissions:["geolocation","microphone"]}});
-const shot=async n=>{await page.waitForTimeout(700);await page.screenshot({path:"/workspace/macweb/shots/"+n+S+".png"});};
+const shot=async n=>{await page.waitForTimeout(700);await page.screenshot({path:SHOTS+n+S+".png"});};
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
 await page.click("#mb-cc");await page.waitForTimeout(500);await shot("cc-panel");
 const g=await page.evaluate(()=>{const r=document.querySelector("#ctrl").getBoundingClientRect();const q=id=>document.querySelector('#ctrl [data-cc="'+id+'"]').getBoundingClientRect();const o={};for(const id of ["wifi","np","bt","airdrop","focus","stage","mirror","display","sound","dark","calc","timer","shot"]){const x=q(id);o[id]=[Math.round(x.left-r.left),Math.round(x.top-r.top),Math.round(x.width),Math.round(x.height)];}return {w:Math.round(r.width),o};});

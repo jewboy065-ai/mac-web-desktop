@@ -1,11 +1,12 @@
 // iPhone Mirroring: window chrome, connect UI, and a LOOPBACK WebRTC stream: a second page plays the phone (canvas.captureStream sender,
 // offer + data channels per PROTOCOL.md) and signals through the server's own /rp WebSocket.  Usage: node test/iphone.mjs [chromium|webkit]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,ctx,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";const hz=()=>page.evaluate(()=>{const r=document.querySelector('.window[data-app=iphone-mirroring]').getBoundingClientRect();return [r.left+r.width/2,r.top+8];});const win='.window[data-app=iphone-mirroring]';
+const OUT=SHOTS;const hz=()=>page.evaluate(()=>{const r=document.querySelector('.window[data-app=iphone-mirroring]').getBoundingClientRect();return [r.left+r.width/2,r.top+8];});const win='.window[data-app=iphone-mirroring]';
 const R=sel=>page.evaluate(s=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return {l:Math.round(r.left),t:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};},sel);
 /* --- launch points --- */
 const dockIt=await page.evaluate(()=>{const i=document.querySelector('#dock .dock-item[data-app="iphone-mirroring"]');return !!i&&!!i.querySelector("img")&&/iphone-mirroring\.png/.test(i.querySelector("img").src);});

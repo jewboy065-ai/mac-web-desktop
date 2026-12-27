@@ -1,6 +1,7 @@
 // Google/proxy flow tests. Usage: node test/google.mjs [chromium|webkit]
 // Part 1: generic proxy behaviours on a throwaway local site (cookies persist, redirects, popup + window.opener, UA).
 // Part 2: the real accounts.google.com sign-in page, only up to submitting a NON-EXISTENT throwaway address (no credentials).
+import {SHOTS} from "./paths.mjs";
 import http from "node:http";
 import {chromium,webkit} from "playwright";
 const which=process.argv[2]||"chromium";
@@ -45,19 +46,19 @@ const txt=await fo.evaluate(()=>document.getElementById("r").textContent);
 const pu=popups.slice(before).map(p=>p.url());
 ok("window.open popup goes through the proxy",pu.length>0&&/proxy-frame\.html\?goto=/.test(pu[0]),pu[0]&&pu[0].slice(0,110));
 ok("window.opener.postMessage from the popup reaches the opener page",/fromPopup/.test(txt),txt);
-await page2.screenshot({path:"/workspace/macweb/shots/proxy-popup-opener"+(which==="webkit"?"-webkit":"")+".png"});
+await page2.screenshot({path:SHOTS+"proxy-popup-opener"+(which==="webkit"?"-webkit":"")+".png"});
 /* real Google sign-in page */
 const g=await ctx.newPage();
 await g.goto("http://localhost:3030/proxy-frame.html?url="+encodeURIComponent("https://accounts.google.com/signin/v2/identifier?hl=en&flowName=GlifWebSignIn&flowEntry=ServiceLogin")+"#t4");
 const gf=()=>g.frames().find(x=>/accounts\.google\.com%2Fv3%2Fsignin/.test(x.url()));
 for(let i=0;i<60&&!(gf()&&await gf().$("input[autocomplete*=username]").catch(()=>0));i++)await g.waitForTimeout(500);
 ok("accounts.google.com sign-in page renders through Scramjet (email field present)",!!(gf()&&await gf().$("input[autocomplete*=username]")));
-await g.screenshot({path:"/workspace/macweb/shots/google-signin-page"+(which==="webkit"?"-webkit":"")+".png"});
+await g.screenshot({path:SHOTS+"google-signin-page"+(which==="webkit"?"-webkit":"")+".png"});
 await gf().fill("input[autocomplete*=username]","mw.throwaway.nonexistent.7q4k2@gmail.com");await gf().click("text=Next");await g.waitForTimeout(6000);
 const gt=(await gf().evaluate(()=>document.body.innerText).catch(()=>"")).replace(/\s+/g," ");
 const blocked=/may not be secure/i.test(gt);
 console.log("INFO Google after submitting a non-existent throwaway address: "+gt.slice(0,160));
 console.log("INFO 'This browser or app may not be secure' shown by Google: "+blocked+" (Google's anti-automation/anti-proxy check rejects the sign-in RPC; cannot be worked around from the client)");
-await g.screenshot({path:"/workspace/macweb/shots/google-signin-result"+(which==="webkit"?"-webkit":"")+".png"});
+await g.screenshot({path:SHOTS+"google-signin-result"+(which==="webkit"?"-webkit":"")+".png"});
 ok("Google's response was read (either password step or an explicit 'not secure' message — recorded, not hidden)",gt.length>20);
 const fails=res.filter(x=>!x).length;console.log(which,(res.length-fails)+"/"+res.length+" passed");await b.close();site.close();process.exit(fails?1:0);

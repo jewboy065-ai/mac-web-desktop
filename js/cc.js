@@ -102,7 +102,7 @@ async function recognize(){
   catch(e){OS.notify({title:"Music Recognition",body:"Microphone unavailable.",icon:"settings",sound:false,timeout:3000});}
   ST.shaz=false;OS.emit("cc");
 }
-function quickNote(){WM.open("notes");setTimeout(()=>{const b=document.querySelector('.window[data-app="notes"] .btn[title="New note"]');if(b)b.click();const t=document.querySelector('.window[data-app="notes"] [contenteditable],.window[data-app="notes"] textarea');if(t)t.focus();},250);}
+function quickNote(){WM.open("notes",{create:true});}
 function popTime(a,kind){
   if(kind==="alarm"){const inp=h("input",{type:"time",class:"input",value:"07:30"});const st=h("small",{class:"muted"},ST.alarm>Date.now()?"Set for "+new Date(ST.alarm).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"No alarm set");
     const set=h("button",{class:"btn primary",onclick:()=>{const [hh,mm]=inp.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);ST.alarm=d.getTime();Store.set("alarm",ST.alarm);armAlarm();st.textContent="Set for "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});OS.emit("cc");}},"Set");

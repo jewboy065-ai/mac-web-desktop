@@ -335,7 +335,7 @@ WM.register({id:"phone",name:"Phone",w:420,h:620,mount(w){
       const f=h("input",{class:"input",placeholder:"Friend's ID",style:"text-align:center;font-size:18px;margin-top:14px",autocomplete:"off"});
       f.addEventListener("keydown",e=>{if(e.key==="Enter")C.startCall(f.value,"audio");});
       body.append(h("div",{class:"muted",style:"text-align:center;margin-top:10px"},"Audio call over WebRTC. Your friend needs this site open."),f,
-        h("button",{class:"btn green",style:"padding:10px 26px;margin-top:6px",html:Icons.sym("phoneic",16)+" &nbsp;Call",onclick:()=>C.startCall(f.value,"audio")}));
+        h("button",{class:"btn green",style:"padding:10px 24px;margin-top:6px;display:inline-flex;align-items:center;gap:8px",html:Icons.sym("phoneic",16)+"<span>Call</span>",onclick:()=>C.startCall(f.value,"audio")}));
     }else{
       const disp=h("div",{class:"dial-num"},num||" ");
       const keys=[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];

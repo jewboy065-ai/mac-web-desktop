@@ -271,6 +271,8 @@ const Widgets=(()=>{
     for(let i=1;i<=dim;i++)g+='<span class="'+(i===d.getDate()?"today":"")+'">'+i+'</span>';
     return '<div class="cs-g">'+g+'</div>';
   }
+  /* today's events and dated reminders from the Calendar app */
+  function calList(sz){const l=window.CalendarApp?CalendarApp.today():[];return l.length?l.slice(0,sz==="l"?7:3).map(x=>'<div class="cal-li" style="--c:'+x.c+'"><b>'+esc(x.t)+'</b><span>'+esc(x.when)+'</span></div>').join(""):"No Events Today";}
   function wxData(){return Store.get("wx",null);}
   let hourly=null, hourlyAt=0;
   async function loadHourly(){
@@ -334,17 +336,17 @@ const Widgets=(()=>{
       if(sz==="s"){
         body.innerHTML='<div class="cs"><div class="cs-mon">'+today.toLocaleDateString("en-US",{month:"long"}).toUpperCase()+'</div>'+miniGrid()+'</div>';
       }else{
-        body.innerHTML='<div class="cal-m"><div class="cal-ml"><div class="cal-wd">'+today.toLocaleDateString("en-US",{weekday:"long"}).toUpperCase()+'</div><div class="cal-dn sm">'+today.toLocaleDateString("en-US",{month:"long",day:"numeric"})+'</div><div class="cal-ev">No Events</div></div><div class="cal-mr w-cal">'+monthGrid()+'</div></div>';
+        body.innerHTML='<div class="cal-m"><div class="cal-ml"><div class="cal-wd">'+today.toLocaleDateString("en-US",{weekday:"long"}).toUpperCase()+'</div><div class="cal-dn sm">'+today.toLocaleDateString("en-US",{month:"long",day:"numeric"})+'</div><div class="cal-ev">'+calList(sz)+'</div></div><div class="cal-mr w-cal">'+monthGrid()+'</div></div>';
       }
     }
     else if(t==="weather"){
-      const s=wxData()||{name:"Burleson",temp:null,code:0,day:true,hi:null,lo:null};el.classList.remove("glass");el.classList.toggle("night",s.day===false);
-      const desc=wxDesc(s.code,s.day);
+      const s=wxData()||{name:(Store.get("wxloc",null)||{}).name||"Burleson",temp:null,code:0,day:true,hi:null,lo:null,none:true};el.classList.remove("glass");el.classList.toggle("night",s.day===false);
+      const desc=s.none?[OS.wxFailed?"Unavailable":"Loading…",""]:wxDesc(s.code,s.day);
       if(sz==="s"){
         body.innerHTML='<div class="city">'+esc(s.name||"Burleson")+'</div><div class="temp">'+(s.temp==null?"--":Math.round(s.temp))+'°</div><div class="ico">'+desc[1]+'</div><div class="cond">'+desc[0]+'</div><div class="hl">'+(s.hi!=null?"H:"+Math.round(s.hi)+"°  L:"+Math.round(s.lo)+"°":"")+'</div>';
       }else{
         const hrs=(hourly||[]).map((x,i)=>'<div class="wf-h"><span>'+(i===0?"Now":x.t.toLocaleTimeString([], {hour:"numeric"}).replace(" ",""))+'</span><b>'+wxDesc(x.code,x.day)[1]+'</b><em>'+Math.round(x.temp)+'°</em></div>').join("");
-        body.innerHTML='<div class="wf-top"><div><div class="city">'+esc(s.name||"Burleson")+'</div><div class="temp">'+(s.temp==null?"--":Math.round(s.temp))+'°</div></div><div class="wf-r"><div class="ico">'+desc[1]+'</div><div class="cond">'+desc[0]+'</div><div class="hl">'+(s.hi!=null?"H:"+Math.round(s.hi)+"°  L:"+Math.round(s.lo)+"°":"")+'</div></div></div><div class="wf-row">'+(hrs||'<span class="dw-sub" style="color:#fff">Loading hourly forecast…</span>')+'</div>';
+        body.innerHTML='<div class="wf-top"><div><div class="city">'+esc(s.name||"Burleson")+'</div><div class="temp">'+(s.temp==null?"--":Math.round(s.temp))+'°</div></div><div class="wf-r"><div class="ico">'+desc[1]+'</div><div class="cond">'+desc[0]+'</div><div class="hl">'+(s.hi!=null?"H:"+Math.round(s.hi)+"°  L:"+Math.round(s.lo)+"°":"")+'</div></div></div><div class="wf-row">'+(hrs||'<span class="dw-sub" style="color:#fff">'+(OS.wxFailed?'The forecast can’t be reached right now.':'Loading hourly forecast…')+'</span>')+'</div>';
         if(!hourly)loadHourly().then(o=>{if(o&&el.isConnected)renderW(el,w);});
       }
     }
@@ -509,6 +511,9 @@ const Widgets=(()=>{
   }
   setInterval(()=>{ if(document.hidden)return; board.querySelectorAll(".dw").forEach(el=>{const w=list.find(x=>x.id===el.dataset.id); if(w&&["clock","worldclock","uptime","calendar","weather"].includes(w.type))renderW(el,w);}); },1000);
   addEventListener("resize",()=>{list.forEach(w=>{const [ww]=SIZE[w.size];w.x=Math.max(0,Math.min(innerWidth-ww,w.x));});render();});
+  /* keep app widgets in step with their apps */
+  const redraw=(...ts)=>()=>board.querySelectorAll(".dw").forEach(el=>{const w=list.find(x=>x.id===el.dataset.id);if(w&&ts.includes(w.type))renderW(el,w);});
+  OS.on("reminders",redraw("reminders","calendar"));OS.on("reminders:ext",redraw("reminders","calendar"));OS.on("events",redraw("calendar"));OS.on("notes",redraw("notes"));OS.on("notes:changed",redraw("notes"));OS.on("weather",redraw("weather"));
   render();
   return {edit,add,list:()=>list,render,isEditing:()=>editing,remove:id=>{list=list.filter(x=>x.id!==id);save();render();}};
 })();

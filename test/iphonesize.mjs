@@ -1,11 +1,12 @@
 // iPhone Mirroring: window sized to the connected phone (model + stream aspect), borderless look, hover controls.
 // Loopback: a second page plays the phone with a canvas stream at the model's resolution and a hello name/size. Usage: node test/iphonesize.mjs [chromium|webkit]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,ctx,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";const win='.window[data-app=iphone-mirroring]';
+const OUT=SHOTS;const win='.window[data-app=iphone-mirroring]';
 const geo=()=>page.evaluate(()=>{const e=document.querySelector('.window[data-app=iphone-mirroring]');const r=e.getBoundingClientRect();const v=e.querySelector("video").getBoundingClientRect();const cs=getComputedStyle(e);
   const tb=e.querySelector(".titlebar");const tcs=getComputedStyle(tb);const lights=[...e.querySelectorAll(".lights i")].map(i=>+getComputedStyle(i.parentElement.parentElement).opacity);
   return {l:r.left,t:r.top,w:r.width,h:r.height,vw:v.width,vh:v.height,radius:parseFloat(cs.borderTopLeftRadius),shadow:cs.boxShadow,tbOp:+tcs.opacity,tbBottom:tb.getBoundingClientRect().bottom,model:e.dataset.model||"",

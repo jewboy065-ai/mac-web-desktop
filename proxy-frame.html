@@ -28,6 +28,13 @@ async function init() {
     new u.CatchEscapedLinksPlugin((url) => new URL("/proxy-frame.html?goto=" + encodeURIComponent(url.href) + location.hash, location.origin)),
   ]});
   setInterval(() => { try { const t = el.contentDocument && el.contentDocument.title; if (t != null && t !== lastTitle) { lastTitle = t; send({ type: "title", title: t }); } } catch (e) {} }, 600);
+  // The browser swaps in its own cross-origin error document when a page cannot be reached at all, so contentDocument is null then.
+  let shown = false;
+  el.addEventListener("load", () => {
+    let ok = false; try { ok = !!el.contentDocument; } catch (e) {}
+    if (!ok) { if (!shown) send({ type: "error", message: "The page could not be reached." }); return; }
+    if (el.contentDocument.URL !== "about:blank") { shown = true; send({ type: "loaded" }); }
+  });
   send({ type: "ready" });
   const first = new URL(location.href).searchParams.get("url") || new URL(location.href).searchParams.get("goto");
   if (first) go(first);

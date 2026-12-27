@@ -4,9 +4,10 @@ FROM node:20-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.js index.html proxy-frame.html ./
+COPY server.js index.html proxy-frame.html games-sw.js ./
 COPY css ./css
 COPY js ./js
+COPY lib ./lib
 COPY assets ./assets
 COPY games ./games
 ENV NODE_ENV=production PORT=3030

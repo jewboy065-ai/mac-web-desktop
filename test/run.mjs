@@ -1,8 +1,9 @@
 // Usage: node test/run.mjs [chromium|webkit] [baseUrl]
+import {SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 const which = process.argv[2] || "chromium";
 const BASE = process.argv[3] || "http://localhost:3030";
-const OUT = "/workspace/macweb/";
+const OUT = SHOTS;
 const sfx = which === "webkit" ? "-webkit" : "";
 const results = [];
 const ok = (name, pass, detail="") => { results.push({name, pass}); console.log((pass?"PASS ":"FAIL ")+name+(detail?"  — "+detail:"")); };

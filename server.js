@@ -168,6 +168,7 @@ app.get("/api/health", (req, res) => res.json({ ok: true, name: "mac-web-desktop
 // Only expose the website itself, never server internals.
 app.get("/", (req, res) => res.sendFile(path.join(root, "index.html")));
 app.get("/index.html", (req, res) => res.sendFile(path.join(root, "index.html")));
+app.get("/games-sw.js", (req, res) => { res.setHeader("cache-control", "no-cache"); res.sendFile(path.join(root, "games-sw.js")); });
 app.get("/proxy-frame.html", (req, res) => res.sendFile(path.join(root, "proxy-frame.html")));
 // Unity WebGL builds ship *.gz / *.br files: send them with the right Content-Encoding and the inner file's Content-Type
 app.use("/games", (req, res, next) => {

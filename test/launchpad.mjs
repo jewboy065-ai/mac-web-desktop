@@ -1,9 +1,10 @@
 // Launchpad / Utilities / Applications panel tests. Usage: node test/launchpad.mjs [chromium|webkit]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);
 const res=[];const ok=(n,p,d="")=>{res.push(p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,ctx,page,errs}=await boot(which,{});
-const shot=async n=>{await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));await page.waitForTimeout(700);await page.screenshot({path:"/workspace/macweb/shots/"+n+S+".png"});};
+const shot=async n=>{await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));await page.waitForTimeout(700);await page.screenshot({path:SHOTS+n+S+".png"});};
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
 await page.evaluate(()=>OS.launchpad(true));await page.waitForTimeout(700);
 const lab=()=>page.evaluate(()=>[...document.querySelectorAll("#launchpad .lp-page[data-page='0'] .lp-lbl")].map(x=>x.textContent));

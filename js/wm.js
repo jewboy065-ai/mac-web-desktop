@@ -174,10 +174,12 @@ function focus(w){
   w.el.style.zIndex=++zTop; focused=w; w.onfocus&&w.onfocus(); emit("focus",w);
 }
 function close(w){
+  if(w.closing)return;
   if(w.onclose&&w.onclose()===false)return;
-  if(w.fullscreen)setFull(w,false);
-  w.el.style.transition="transform .16s,opacity .16s";w.el.style.transform="scale(.92)";w.el.style.opacity="0";
-  setTimeout(()=>{w.el.remove();wins.delete(w.key);if(focused===w){focused=null;const top=[...wins.values()].filter(x=>!x.minimized).sort((a,b)=>(+b.el.style.zIndex)-(+a.el.style.zIndex))[0];if(top)focus(top);else emit("focus",null);}emit("change");},160);
+  w.closing=true;if(w.fullscreen)setFull(w,false);
+  wins.delete(w.key);   /* right away, so reopening the app during the fade gets a new window, not this one */
+  w.el.style.transition="transform .16s,opacity .16s";w.el.style.transform="scale(.92)";w.el.style.opacity="0";w.el.style.pointerEvents="none";
+  setTimeout(()=>{w.el.remove();if(focused===w){focused=null;const top=[...wins.values()].filter(x=>!x.minimized).sort((a,b)=>(+b.el.style.zIndex)-(+a.el.style.zIndex))[0];if(top)focus(top);else emit("focus",null);}emit("change");},160);
 }
 function minimize(w){
   if(w.minimized)return;

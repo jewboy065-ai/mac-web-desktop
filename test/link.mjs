@@ -1,8 +1,9 @@
 // Device linking with a code: two browser contexts (phone + desktop) over the PeerJS cloud broker
+import {SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 import fs from "fs";
 const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
-const SH="/workspace/macweb/shots/";
+const SH=SHOTS;
 const b=await B.launch();
 let pass=0,fail=0;const ok=(n,c,d)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const URL_="http://localhost:3030/?noboot&clean";

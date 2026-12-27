@@ -1,8 +1,8 @@
 /* Minecraft Launcher: a launcher UI + game windows that load the bundled single-file Eaglercraft builds (games/minecraft/*.html)
-   as same-origin iframes (NOT through the Scramjet proxy), so pointer lock, keyboard focus and fullscreen work. */
+   as same-origin iframes, each version downloaded once with the launcher (js/games.js) (NOT through the Scramjet proxy), so pointer lock, keyboard focus and fullscreen work. */
 (function(){
 const VERS=[
-  {id:"26.2",label:"26.2 – Latest",file:"26.2.html",size:"77 MB",type:"Release · WASM-GC",desc:"Eaglercraft 26.2 (zeus/master) — the newest build. Large download."},
+  {id:"26.2",label:"26.2 – Latest",file:"26.2.html",size:"77 MB",type:"Release · WASM-GC",desc:"Eaglercraft 26.2 (zeus/master), the newest build. The largest download."},
   {id:"1.12",label:"1.12 WASM",file:"1.12.html",size:"23 MB",type:"Release · WASM-GC",desc:"EaglercraftX 1.12 with WebAssembly GC."},
   {id:"1.8",label:"1.8.8 WASM",file:"1.8.html",size:"17 MB",type:"Release · WASM-GC",desc:"EaglercraftX 1.8.8 with WebAssembly GC."},
   {id:"1.5.2",label:"1.5.2 Classic",file:"1.5.2.html",size:"23 MB",type:"Classic · JavaScript",desc:"Eaglercraft 1.5.2 offline build (no WebAssembly needed)."}
@@ -10,7 +10,7 @@ const VERS=[
 const DEFAULT="26.2";
 const ver=id=>VERS.find(v=>v.id===id)||VERS[0];
 const NEWS=[
-  ["Eaglercraft 26.2 joins the launcher","The latest build is now the default install. It is a big file (≈77 MB), so the first launch shows a loading bar.","Launcher"],
+  ["Eaglercraft 26.2 joins the launcher","The latest build is the default. It is a big file (77 MB), so download it once and it stays in this browser.","Launcher"],
   ["WebAssembly GC builds","1.8.8 and 1.12 use WebAssembly GC. Current Chrome, Edge and Firefox run them; some Safari/WebKit versions may not.","Tech"],
   ["Pointer lock & fullscreen","Click inside the game to capture the mouse. Use the fullscreen button in the window toolbar; press Esc to release the mouse.","Tips"],
   ["Skins","Skins are managed inside each Eaglercraft build. A skin library for the launcher is coming soon.","Coming soon"]
@@ -45,11 +45,26 @@ mount(w,opts){
     [["play","Play","▶"],["install","Installations","▤"],["skins","Skins","☻"]].forEach(([id,l,ic])=>side.append(h("div",{class:"mc-tab"+(tab===id?" on":""),"data-tab":id,onclick:()=>{tab=id;render();}},h("i",null,ic),l)));
     side.append(h("div",{class:"mc-foot"},"Runs locally in your browser"));
   }
+  /* Download → progress and Stop → Play, for the big button and for each row of the version list */
+  const gid=id=>"minecraft-"+id;
+  function act(id){const s=Games.state(gid(id));if(s==="ready")play(id);else if(s==="busy")Games.stop(gid(id));else Games.get(gid(id),()=>w.el.isConnected&&!w.minimized&&WM.focused===w);}
+  const err=id=>Games.errors[gid(id)]||"";
+  function bigButton(){
+    const t=h("b"),sm=h("span",{class:"mc-pv"}),b=h("button",{class:"mc-play",onclick:()=>act(st().ver)},t,sm);
+    const f=()=>{const v=ver(st().ver),s=Games.state(gid(v.id)),p=Games.progress(gid(v.id));b.dataset.s=s;b.style.setProperty("--p",(p*100).toFixed(1)+"%");
+      t.textContent={none:"DOWNLOAD",part:"RESUME",busy:"STOP",update:"UPDATE"}[s]||"PLAY";b.title=err(v.id);
+      sm.textContent=err(v.id)&&s!=="busy"?"Download failed. Click to try again.":s==="busy"?"Downloading · "+Math.round(p*100)+"%":s==="ready"?v.label:v.label+" · "+v.size;};
+    Games.watch(b,f);f();return b;}
+  function rowButtons(v){
+    const del=h("button",{class:"mc-ibtn mc-del",title:"Delete this download",onclick:e=>{e.stopPropagation();Games.confirmRemove(w,gid(v.id));}},"Delete");
+    const b=h("button",{class:"mc-ibtn",onclick:e=>{e.stopPropagation();act(v.id);}}),box=h("div",{class:"mc-iact"},del,b);
+    const f=()=>{const s=Games.state(gid(v.id)),p=Math.round(Games.progress(gid(v.id))*100);b.textContent={none:"Download",part:"Resume",busy:"Stop · "+p+"%",update:"Update"}[s]||"Play";b.title=err(v.id);b.classList.toggle("go",s==="ready");del.style.display=s==="ready"||s==="update"?"":"none";};
+    Games.watch(box,f);f();return box;}
   function playBar(){
     return h("div",{class:"mc-bar"},
       h("label",{class:"mc-fld"},h("small",null,"VERSION"),sel),
       h("label",{class:"mc-fld grow"},h("small",null,"USERNAME"),nm),
-      h("button",{class:"mc-play",onclick:()=>play()},h("b",null,"PLAY"),h("small",null,()=>"")||"",h("span",{class:"mc-pv"},ver(st().ver).label)));
+      bigButton());
   }
   function render(){
     tabs();main.innerHTML="";sel.value=st().ver;
@@ -58,7 +73,7 @@ mount(w,opts){
       const news=h("div",{class:"mc-news"},h("h3",null,"Latest news"),h("div",{class:"mc-newsgrid"},NEWS.map(n=>h("div",{class:"mc-card"},h("span",{class:"mc-tag"},n[2]),h("b",null,n[0]),h("p",null,n[1])))));
       main.append(hb,news,playBar());
     }else if(tab==="install"){
-      main.append(h("div",{class:"mc-page"},h("h2",null,"Installations"),h("div",{class:"mc-inst"},VERS.map(v=>h("div",{class:"mc-irow"+(st().ver===v.id?" sel":""),"data-ver":v.id,onclick:()=>{save({ver:v.id});render();}},block(),h("div",{class:"mc-imeta"},h("b",null,v.label),h("small",null,v.type+" · "+v.size+" · "+fmtAgo(st().last[v.id]))),h("small",{class:"mc-idesc"},v.desc),h("button",{class:"mc-ibtn",onclick:e=>{e.stopPropagation();play(v.id);}},"Play"))))),playBar());
+      main.append(h("div",{class:"mc-page"},h("h2",null,"Installations"),h("div",{class:"mc-inst"},VERS.map(v=>h("div",{class:"mc-irow"+(st().ver===v.id?" sel":""),"data-ver":v.id,onclick:()=>{save({ver:v.id});render();}},block(),h("div",{class:"mc-imeta"},h("b",null,v.label),h("small",null,v.type+" · "+v.size+" · "+fmtAgo(st().last[v.id]))),h("small",{class:"mc-idesc"},v.desc),rowButtons(v))))),playBar());
     }else{
       main.append(h("div",{class:"mc-page"},h("h2",null,"Skins"),h("div",{class:"mc-skins"},h("div",{class:"mc-steve"},h("i",{class:"hd"}),h("i",{class:"bd"}),h("i",{class:"ar l"}),h("i",{class:"ar r"}),h("i",{class:"lg l"}),h("i",{class:"lg r"})),h("div",null,h("b",null,"Skin library — coming soon"),h("p",null,"Skins are set inside each Eaglercraft build for now (Options → Skin / Profile). A launcher skin library is on the way."),h("button",{class:"mc-ibtn",disabled:true},"Upload skin")))),playBar());
     }
@@ -67,15 +82,15 @@ mount(w,opts){
 }});
 
 WM.register({id:"minecraft-game",name:"Minecraft",hidden:true,multi:true,w:1000,h:640,toolbar:true,
-mount(w,opts){
-  const v=ver(opts&&opts.ver);
+mount(w,opts){const v=ver(opts&&opts.ver);w.mcVer=v.id;try{WM.setTitle(w,"Minecraft · "+v.label);}catch(e){}Games.gate(w,"minecraft-"+v.id,()=>run(w,v));}});
+function run(w,v){
   try{WM.setTitle(w,"Minecraft · "+v.label);const te=$(".title",w.tb);if(te)te.prepend(h("img",{src:"assets/icons/minecraft.png",class:"mc-tbicon",alt:"",draggable:"false"}));}catch(e){}
   const fsb=h("button",{class:"ib mc-fs",title:"Fullscreen (Esc to leave)",html:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>',onclick:()=>full()});
   w.custom.style.justifyContent="flex-end";w.custom.style.gap="8px";w.custom.append(h("span",{class:"mc-ttl"},v.label),fsb);
   w.body.style.flexDirection="column";w.body.style.background="#000";w.body.style.position="relative";
   const fr=h("iframe",{class:"mc-frame",title:"Minecraft "+v.label,tabindex:"0",allow:"fullscreen; autoplay; clipboard-read; clipboard-write; gamepad; keyboard-map; pointer-lock; microphone"});
   const bar=h("i"),pct=h("span",null,"Starting…");
-  const ov=h("div",{class:"mc-load"},h("img",{src:"assets/icons/minecraft.png",alt:"",draggable:"false"}),h("b",null,"Loading Minecraft "+v.label),h("div",{class:"mc-prog"},bar),h("small",null,"Downloading "+v.size+" from this server… "),pct);
+  const ov=h("div",{class:"mc-load"},h("img",{src:"assets/icons/minecraft.png",alt:"",draggable:"false"}),h("b",null,"Loading Minecraft "+v.label),h("div",{class:"mc-prog"},bar),h("small",null,"Starting the game… "),pct);
   w.body.append(fr,ov);
   // a smooth loading bar (an iframe does not report download progress): eases toward 92% and completes on the iframe load event.
   let p=0,t0=Date.now(),done=false;const est=v.id==="26.2"?9000:3500;
@@ -87,5 +102,5 @@ mount(w,opts){
   fr.src="games/minecraft/"+v.file;
   w.el.addEventListener("pointerdown",()=>setTimeout(focusGame,0),true);
   w.onclose=()=>{clearInterval(iv);try{fr.src="about:blank";}catch(e){}};
-}});
+}
 })();

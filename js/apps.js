@@ -1,4 +1,4 @@
-/* Finder, Notes, Calculator, Settings, Launchpad */
+/* Finder, Calculator, Settings, Launchpad */
 (function(){
 /* ---------- fake file system ---------- */
 const f=(name,kind,extra)=>Object.assign({name,kind:kind||"file"},extra);
@@ -112,30 +112,12 @@ WM.register({id:"finder",name:"Finder",w:900,h:580,toolbar:true,mount(w,opts){
     if(view==="gallery"){grid.append(h("div",{class:"fin-gpv"},h("div",{class:"hint"},"Select an item to preview")));}
     const wrap=view==="gallery"?h("div",{class:"fin-strip"}):grid;
     kids.forEach(k=>{
-      const it=h("div",{class:"fin-it"},h("div",{class:"fin-ic",html:iconFor(k)}),h("div",{class:"fin-nm"},k.name));
+      const it=h("div",{class:"fin-it"},h("div",{class:"fin-ic",html:iconFor(k)}),h("div",{class:"fin-nm"},k.name));if(k.kind==="app")Games.tag(it,k.id);
       it.addEventListener("click",()=>pick(it,k));it.addEventListener("dblclick",()=>openIt(k,base));wrap.append(it);});
     if(wrap!==grid)grid.append(wrap);
   }
   grid.addEventListener("click",e=>{if(e.target===grid){$$(".fin-it,.fin-row",grid).forEach(x=>x.classList.remove("sel"));sel=null;render.call(null,true);}});
   w.goto=goto;w.onopen=o=>{if(o&&o.path)goto(o.path);};
-  render();
-}});
-
-/* ---------- Notes ---------- */
-WM.register({id:"notes",name:"Notes",w:760,h:500,mount(w){
-  let notes=Store.get("notes",null);if(!notes||!notes.length)notes=[{id:1,text:"Welcome to Notes\nNotes are saved in this browser (localStorage). Try the Liquid Glass slider in System Settings › Appearance.",ts:Date.now()}];
-  let cur=notes[0].id;
-  const list=h("div",{class:"nt-list"}),ed=h("textarea",{class:"nt-ed",placeholder:"Start typing…",spellcheck:"false"});
-  const save=()=>Store.set("notes",notes);
-  const add=h("button",{class:"btn",html:Icons.sym("compose",15,1.6),title:"New note",onclick:()=>{const n={id:Date.now(),text:"",ts:Date.now()};notes.unshift(n);cur=n.id;save();render();ed.focus();}});
-  const del=h("button",{class:"btn",html:Icons.sym("trashc",15,1.6),title:"Delete",onclick:()=>{notes=notes.filter(n=>n.id!==cur);if(!notes.length)notes=[{id:Date.now(),text:"",ts:Date.now()}];cur=notes[0].id;save();render();}});
-  w.tools.append(del,add);w.def.title="Notes";
-  const ttl=$(".title",w.tb);
-  w.body.append(list,ed);
-  function render(){list.innerHTML="";notes.sort((a,b)=>b.ts-a.ts).forEach(n=>{const lines=n.text.split("\n");list.append(h("div",{class:"nt-it"+(n.id===cur?" sel":""),onclick:()=>{cur=n.id;render();}},h("b",null,lines[0]||"New Note"),h("span",null,new Date(n.ts).toLocaleDateString()+" "+(lines[1]||"No additional text"))));});
-    const n=notes.find(x=>x.id===cur);ed.value=n?n.text:"";}
-  ed.addEventListener("input",()=>{const n=notes.find(x=>x.id===cur);if(!n)return;n.text=ed.value;n.ts=Date.now();save();const it=$(".nt-it.sel",list);if(it){const lines=n.text.split("\n");it.firstChild.textContent=lines[0]||"New Note";it.lastChild.textContent=new Date(n.ts).toLocaleDateString()+" "+(lines[1]||"No additional text");}});
-  OS.on("notes",()=>{if(w.el.isConnected){notes=Store.get("notes",notes);cur=notes[0].id;render();}});
   render();
 }});
 

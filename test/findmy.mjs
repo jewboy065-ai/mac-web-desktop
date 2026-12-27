@@ -1,4 +1,5 @@
 // Find My: Geolocation for this device, a linked device (linked with a code) shares its location over PeerJS, Play Sound beeps on it
+import {SHOTS} from "./paths.mjs";
 import { chromium } from "playwright";
 const b=await chromium.launch();let pass=0,fail=0;const ok=(n,c,d)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const mk=async(geo)=>{const c=await b.newContext({viewport:{width:1280,height:800},geolocation:geo,permissions:geo?["geolocation"]:[]});const p=await c.newPage();return p;};
@@ -38,5 +39,5 @@ await desk.locator(".fm-dev[data-id] .fm-loc").evaluate(e=>e.click());await desk
 ok("with sharing off the other device is not located",/off|denied/i.test(await desk.locator(".fm-dev[data-id] .fm-sub").textContent()),await desk.locator(".fm-dev[data-id] .fm-sub").textContent());
 await desk.evaluate(()=>{Store.set("fmShare",false);});
 await phone.evaluate(()=>Store.set("fmShare",true));await desk.locator(".fm-dev[data-id] .fm-loc").evaluate(e=>e.click());await desk.waitForTimeout(3000);
-await desk.screenshot({path:"/workspace/macweb/shots/findmy.png"});
+await desk.screenshot({path:SHOTS+"findmy.png"});
 console.log("findmy: "+pass+"/"+(pass+fail)+" passed");await b.close();process.exit(fail?1:0);

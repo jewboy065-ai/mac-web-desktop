@@ -1,6 +1,7 @@
 /* Shared game window: embeds a game by URL (or a bundled local build) in an iframe on a letterboxed 16:9 stage with a fullscreen button.
    Direct iframe first (allow="fullscreen; pointer-lock; autoplay; gamepad"); if the site forbids framing (X-Frame-Options / CSP frame-ancestors)
    it loads through the Scramjet proxy (proxy-frame.html). The Direct/Proxy button (bottom-left on hover) switches by hand.
+   A game with a file is downloaded first (js/games.js shows the download page and then starts it from this browser's storage).
    GameWin.register({id,name,url|file,w,h,hint,alias}) */
 (function(){
 const GW=window.GameWin={games:{}};
@@ -35,11 +36,12 @@ GW.register=function(g){
   const GW_W=g.w||1000,GW_CT=28; /* classic macOS look: 28px title bar, the game fills the whole window (16:9 content, so no black bars) */
   WM.register({id:g.id,name:g.name,w:GW_W,h:Math.round(GW_W*9/16)+GW_CT,aspect:16/9,chromeTop:GW_CT,freeTile:true,greenFull:true,cls:"gamewin",cat:"Games",
   menus:(w,base)=>({__order:["File","View","Window","Help"],
-    File:[{label:"Close Window",fn:()=>WM.close(w),key:"\u2318W"}],
+    File:[{label:"Close Window",fn:()=>WM.close(w),key:"\u2318W"},...(g.file?["-",...Games.menu(g.id,w)]:[])],
     View:[{label:w&&w.fullscreen?"Exit Full Screen":"Enter Full Screen",fn:()=>w.gw&&w.gw.toggleFullscreen(),key:"\u2303\u2318F"},"-",
       ...[["Native resolution",1],["Balanced (75%)",.75],["Performance (50%)",.5]].map(([l,v])=>({label:(Math.abs(GW.scale()-v)<.01?"\u2713 ":"    ")+l,fn:()=>GW.setScale(v)})),"-",
       {label:"Reload "+g.name,fn:()=>w.gw&&w.gw.reload&&w.gw.reload()}]}),
-  mount(w){
+  mount(w){if(g.file)Games.gate(w,g.id,()=>play(w));else play(w);}});
+  function play(w){
     w.body.style.cssText="flex-direction:column;background:#000;position:relative;overflow:hidden";
     const hint=h("div",{class:"doom-hint"},g.hint||"Click to play \u00B7 Esc releases the mouse");
     const fs=h("button",{class:"sr-fs",title:"Fullscreen",onclick:()=>toggleFs()},"\u26F6");
@@ -72,10 +74,12 @@ GW.register=function(g){
     }
     /* g.remote: a server that has the build (e.g. when this copy is a static site with no /melon-sandbox route) */
     const useRemote=()=>{if(!g.remote){miss.style.display="flex";return;}ok=true;g.url=g.remote;load("direct");};
-    if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ct=r.headers.get("content-type")||"";ok=r.ok&&!/json/.test(ct);if(ok)load("direct");else useRemote();}).catch(useRemote);
+    const rec=(Store.get("games",{})[g.id])||{};
+    if(g.file&&!rec.http&&!rec.stream){ok=true;load("direct");}
+    else if(g.file)fetch(g.file,{method:"HEAD",cache:"no-store"}).then(r=>{ct=r.headers.get("content-type")||"";ok=r.ok&&!/json/.test(ct);if(ok)load("direct");else useRemote();}).catch(useRemote);
     else frameable().then(why=>{w.gw.reason=why;load(why?"proxy":(Store.get("gwMode","direct")==="proxy"?"proxy":"direct"));});
     stage.addEventListener("mousedown",()=>{try{fr&&fr.focus();}catch(e){}hint.classList.add("hide");});
     w.onclose=()=>{flushSave(w).then(()=>{try{if(fr)fr.src="about:blank";}catch(e){}});setTimeout(perfSync,200);};
-  }});
+  }
 };
 })();

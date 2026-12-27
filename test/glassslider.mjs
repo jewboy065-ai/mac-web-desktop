@@ -1,10 +1,11 @@
 // Live glass slider: drives :root vars on every drag step, persists, windows/dock/menus/CC follow. Shots: glass-slider-ultraclear.png / -tinted.png
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";
+const OUT=SHOTS;
 await page.evaluate(()=>{WM.open("notes");WM.open("finder");});await page.waitForTimeout(900);
 await page.evaluate(()=>{const n=document.querySelector(".window[data-app=notes]"),f=document.querySelector(".window[data-app=finder]");n.style.left="90px";n.style.top="80px";f.style.left="420px";f.style.top="190px";Glass.syncAll();});
 await page.evaluate(()=>WM.open("settings",{pane:"appearance"}));await page.waitForTimeout(900);

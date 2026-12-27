@@ -1,11 +1,12 @@
 // Dock glass tests + screenshots. Usage: node test/dock.mjs [chromium|webkit] [before|after]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const phase=process.argv[3]||"after";const S=sfx(which);
 const res=[];const ok=(n,p,d="")=>{res.push(p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,ctx,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
 const clip=async()=>{const r=await page.evaluate(()=>{const d=document.querySelector("#dock").getBoundingClientRect();return {x:Math.max(0,d.left-60),y:Math.max(0,d.top-120),width:Math.min(innerWidth,d.width+120),height:Math.min(innerHeight-Math.max(0,d.top-120),d.height+140)};});return r;};
-const shot=async n=>{await page.waitForTimeout(600);await page.screenshot({path:"/workspace/macweb/shots/"+n+S+".png",clip:await clip()});};
+const shot=async n=>{await page.waitForTimeout(600);await page.screenshot({path:SHOTS+n+S+".png",clip:await clip()});};
 await shot("dock-"+phase);
 if(phase==="after"){await page.evaluate(()=>Glass.set(0));await shot("dock-after-ultraclear");await page.evaluate(()=>Glass.set(.8246));}
 const dk=await page.evaluate(()=>{const d=document.querySelector("#dock");const s=getComputedStyle(d);const r=d.getBoundingClientRect();const items=[...d.querySelectorAll(".dock-item")].map(i=>{const q=i.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2];});return {radius:s.borderTopLeftRadius,pad:s.padding,border:s.borderTopWidth+" "+s.borderTopColor,shadow:s.boxShadow,bf:s.backdropFilter||s.webkitBackdropFilter,bg:!!d.querySelector(":scope>.glass-bg"),sep:!!d.querySelector(".dock-sep"),sheen:!!d.querySelector(".dock-sheen"),items,top:r.top};});

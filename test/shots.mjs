@@ -1,10 +1,11 @@
-// Takes the feature screenshots into /workspace/macweb/shots/  Usage: node test/shots.mjs [chromium|webkit]
+// Takes the feature screenshots into shots/  Usage: node test/shots.mjs [chromium|webkit]
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 import fs from "node:fs";
 const which=process.argv[2]||"chromium";const S=sfx(which);
-fs.mkdirSync("/workspace/macweb/shots",{recursive:true});
+
 const {b,page,errs}=await boot(which);
-const shot=async n=>{await page.waitForTimeout(900);await page.screenshot({path:"/workspace/macweb/shots/"+n+S+".png"});console.log("shot",n);};
+const shot=async n=>{await page.waitForTimeout(900);await page.screenshot({path:SHOTS+n+S+".png"});console.log("shot",n);};
 const clean=()=>page.evaluate(()=>{document.querySelectorAll(".banner").forEach(x=>x.remove());});
 const closeAll=()=>page.evaluate(()=>{WM.list().forEach(w=>WM.close(w));OS.spotlight(false);document.querySelectorAll(".menu,.pop").forEach(x=>x.remove());});
 await clean();

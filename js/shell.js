@@ -308,7 +308,10 @@ setInterval(tick,5000);
 /* ---------- Control Center (individually floating Liquid Glass tiles) ---------- */
 function ccClose(){const c=$("#ctrl");if(!c)return;c.classList.remove("on","edit");if(window.CC)CC.closeGallery();document.documentElement.classList.remove("cc-open");const b=$("#mb-cc");if(b)b.classList.remove("open");}
 function ccToggle(){const c=$("#ctrl");if(c.classList.contains("on")){ccClose();return;}closeMenus();c.classList.remove("edit");buildCtrl();c.classList.add("on");document.documentElement.classList.add("cc-open");const b=$("#mb-cc");if(b)b.classList.add("open");Glass.syncAll();}
+/* one timer for Control Center, Siri, Shortcuts and the Clock app */
 OS.timer={end:0,total:0};
+OS.stopTimer=()=>{clearTimeout(OS.timer.tid);OS.timer.end=0;OS.emit("timer");};
+OS.startTimer=ms=>{clearTimeout(OS.timer.tid);Object.assign(OS.timer,{end:Date.now()+ms,total:ms,tid:setTimeout(()=>{OS.timer.end=0;OS.beep([880,988,1175],.18);OS.notify({title:"Timer",body:"Time’s up.",icon:"clock",force:true,sound:false,timeout:8000});OS.emit("timer");},ms)});OS.emit("timer");};
 let html2cv=null;
 async function screenshot(crop){
   const c=$("#ctrl"),nt=$("#notifs");c.style.visibility="hidden";nt.style.visibility="hidden";
@@ -324,7 +327,7 @@ function timerPop(anchor){
   const left=h("div",{class:"tm-left"}),inp=h("input",{type:"number",min:1,max:180,value:5,class:"input",style:"width:70px;text-align:center"});
   const btn=h("button",{class:"btn primary"},"Start");
   const draw=()=>{const run=OS.timer.end>Date.now();btn.textContent=run?"Cancel":"Start";left.textContent=run?(()=>{const s=Math.ceil((OS.timer.end-Date.now())/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");})():"Timer";inp.style.display=run?"none":"";};
-  btn.addEventListener("click",()=>{if(OS.timer.end>Date.now()){OS.timer.end=0;clearTimeout(OS.timer.tid);}else{const m=Math.max(1,+inp.value||1);OS.timer.end=Date.now()+m*60000;clearTimeout(OS.timer.tid);OS.timer.tid=setTimeout(()=>{OS.timer.end=0;OS.beep([880,988,1175],.18);OS.notify({title:"Timer",body:"Time's up.",icon:"settings",force:true,sound:false,timeout:8000});},m*60000);}draw();});
+  btn.addEventListener("click",()=>{if(OS.timer.end>Date.now())OS.stopTimer();else OS.startTimer(Math.max(1,+inp.value||1)*60000);draw();});
   const pop=OS.popover(anchor,"timer-pop",[left,inp,btn]);if(!pop)return;draw();
   const iv=setInterval(()=>{if(!pop.isConnected){clearInterval(iv);return;}draw();},500);
 }
@@ -426,6 +429,7 @@ function wxDescribe(c,day){
   if(c<=2)return["Partly Cloudy","pcloud"];if(c===3)return["Cloudy","cloud"];if(c===45||c===48)return["Foggy","fog"];
   if((c>=51&&c<=67)||(c>=80&&c<=82))return["Rain","rain"];if((c>=71&&c<=77)||c===85||c===86)return["Snow","snow"];if(c>=95)return["Thunderstorms","storm"];return["Fair","sun"];
 }
+OS.wx={icons:wxIcons,describe:wxDescribe};
 function buildWidgets(){
   const w=$("#widgets");
   const calBox=h("div",{class:"widget rim w-cal"});
@@ -449,8 +453,8 @@ function buildWidgets(){
       const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+"&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1");
       const j=await r.json();
       const s={name:loc.name,temp:j.current.temperature_2m,code:j.current.weather_code,day:!!j.current.is_day,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0]};
-      Store.set("wx",s);wxRender(s);
-    }catch(e){}
+      Store.set("wx",s);OS.wxFailed=false;wxRender(s);
+    }catch(e){OS.wxFailed=true;OS.emit("weather");}
   }
   async function cityName(lat,lon){
     try{const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage=en");const j=await r.json();return j.locality||j.city||j.principalSubdivision||"My Location";}catch(e){return "My Location";}
@@ -458,8 +462,8 @@ function buildWidgets(){
   const cached=Store.get("wx",null);
   wxRender(cached||{name:WX_DEFAULT.name,temp:null,code:0,day:true,hi:0,lo:0});
   if(!cached)wx.innerHTML='<div class="city">'+WX_DEFAULT.name+'</div><div class="temp">--°</div><div class="ico">'+wxIcons.sun+'</div><div class="cond">Loading…</div><div class="hl">H:--°  L:--°</div>';
-  wxLoad(WX_DEFAULT);                       /* default: Burleson, Texas */
-  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude;wxLoad({lat,lon,name:await cityName(lat,lon)});},()=>{},{timeout:6000,maximumAge:3600000});
+  wxLoad(Store.get("wxloc",null)||WX_DEFAULT);                       /* default: Burleson, Texas, until a location is known */
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude,loc={lat,lon,name:await cityName(lat,lon)};Store.set("wxloc",loc);wxLoad(loc);},()=>{},{timeout:6000,maximumAge:3600000});
   calBuild();setInterval(calBuild,60000);setInterval(()=>wxLoad(Store.get("wxloc",WX_DEFAULT)),1800000);
 }
 
@@ -509,7 +513,7 @@ function spRender(){
   }
   SP_ACTIONS.forEach(a=>{const hit=!lq||a[0].toLowerCase().includes(lq)||a[1].toLowerCase().includes(lq);if(spCat==="Actions"?hit:(lq&&hit))spItems.push({cat:"Actions",label:a[0],sub:a[1],ic:SP_LAUNCH[2].ic,fn:()=>{window.Siri&&Siri.panelAsk(a[0]);}});});
   if(/^[\d\s+\-*/().%^x×÷]+$/.test(q)&&/[+\-*/^x×÷%]/.test(q)){try{const v=Function('"use strict";return ('+q.replace(/[x×]/g,"*").replace(/÷/g,"/").replace(/\^/g,"**")+')')();if(isFinite(v))spItems.push({cat:"All",label:String(+v.toFixed(10)),sub:"Calculator",ic:Icons.app("calculator"),fn:()=>WM.open("calculator")});}catch(e){}}
-  Object.values(WM.apps).forEach(a=>{if(a.hidden)return;if(!lq||a.name.toLowerCase().includes(lq))spItems.push({cat:"Applications",label:a.name,sub:"Application",ic:Icons.app(a.id),fn:()=>a.id==="launchpad"?OS.launchpad(true):WM.open(a.id)});});
+  Object.values(WM.apps).forEach(a=>{if(a.hidden)return;if(!lq||a.name.toLowerCase().includes(lq))spItems.push({cat:"Applications",label:a.name,sub:a.cat==="Games"&&Games.can(a.id)&&!Games.has(a.id)?"Game · Not downloaded":"Application",ic:Icons.app(a.id),fn:()=>a.id==="launchpad"?OS.launchpad(true):WM.open(a.id)});});
   if(lq)(window.SettingsPages||[]).forEach(p=>{if(p.name.toLowerCase().includes(lq))spItems.push({cat:"Settings",label:p.name,sub:"System Settings",ic:p.html,fn:()=>WM.open("settings",{pane:p.id})});});
   if(lq&&window.MusicLib)MusicLib.search(lq).slice(0,6).forEach(t=>spItems.push({cat:"Music",label:t.title,sub:t.artist+" · Song",ic:t.art?'<img src="'+t.art+'" style="border-radius:7px">':Icons.app("music"),fn:()=>{WM.open("music");Player.playQueue([t],0);}}));
   if(lq&&window.FS)FS.search(lq).forEach(f=>spItems.push({cat:"Files",label:f.name,sub:f.path,ic:Icons.app(f.dir?"folder":"file"),fn:()=>WM.open("finder",{path:f.dir?f.path:f.parent})}));
@@ -570,9 +574,9 @@ function init(){
     if(settings.lockHash)OS.lock();   /* a password is set: start locked */
     if(q.get("open"))q.get("open").split(",").forEach(a=>WM.open(a));
     else if(!q.has("clean")){
-      setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Use the slider (bottom right) to tune Liquid Glass.",icon:"finder",sound:false,timeout:5000}),500);
+      setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Tune Liquid Glass in System Settings › Appearance.",icon:"finder",sound:false,timeout:5000}),500);
     }
-    else setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Use the slider (bottom right) to tune Liquid Glass.",icon:"finder",sound:false,timeout:7000}),500);
+    else setTimeout(()=>OS.notify({title:"Welcome to macOS Web",body:"Press Ctrl+Space for Spotlight. Tune Liquid Glass in System Settings › Appearance.",icon:"finder",sound:false,timeout:7000}),500);
   });
   boot();
 }

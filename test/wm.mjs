@@ -1,10 +1,11 @@
 // Window manager: drag, toolbar drag, edge tiling + preview, restore on drag-away, zoom, resize handles, z-order, iframe shield, menubar clamp.
+import {SHOTS} from "./paths.mjs";
 import {boot,sfx} from "./h.mjs";
 const which=process.argv[2]||"chromium";const S=sfx(which);const res=[];
 const ok=(n,p,d="")=>{res.push(!!p);console.log((p?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
 const {b,page,errs}=await boot(which,{});
 await page.evaluate(()=>document.querySelectorAll(".banner").forEach(x=>x.remove()));
-const OUT="/workspace/macweb/shots/";
+const OUT=SHOTS;
 const R=sel=>page.evaluate(s=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return {l:Math.round(r.left),t:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};},sel);
 const [VW,VH]=await page.evaluate(()=>[innerWidth,innerHeight]);
 const drag=async(x0,y0,x1,y1,{hold=false,steps=12}={})=>{await page.mouse.move(x0,y0);await page.mouse.down();await page.mouse.move(x1,y1,{steps});if(!hold)await page.mouse.up();};

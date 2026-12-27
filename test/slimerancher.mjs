@@ -1,4 +1,5 @@
 // Slime Rancher app: registered, in dock after DOOM, Launchpad, Spotlight; window opens 16:9 with fullscreen button; clear state when build missing
+import {SHOTS} from "./paths.mjs";
 import { chromium, webkit } from "playwright";
 const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
 const b=await B.launch();const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
@@ -18,5 +19,5 @@ ok("window stage is 16:9 (or empty not-installed state)",m.ratio===null||Math.ab
 ok("fullscreen button + pointer-lock/fullscreen allowed",m.fs&&/pointer-lock/.test(m.allow)&&/fullscreen/.test(m.allow));
 const inst=await p.evaluate(()=>fetch("games/slimerancher/index.html",{method:"HEAD"}).then(r=>r.ok));
 ok(inst?"build installed":"build missing -> clear 'not installed' state shown",inst||m.miss==="flex",inst?"":"games/slimerancher/index.html not present");
-await p.screenshot({path:"/workspace/macweb/shots/slimerancher-window"+S+".png"});
+await p.screenshot({path:SHOTS+"slimerancher-window"+S+".png"});
 console.log(which+": "+pass+"/"+(pass+fail)+" passed");await b.close();process.exit(fail?1:0);
